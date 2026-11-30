@@ -1,0 +1,705 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const SERVICE_PATH = './Services/otif/index.html';
+const SAMPLE_PATH = './not indexed/samples_XLSX/OTIF.xlsx';
+
+const serviceHtml = fs.readFileSync(SERVICE_PATH, 'utf8');
+const xlsxCode = fs.readFileSync('./shared/js-lib/xlsx.full.min.js', 'utf8');
+const idbCode = fs.readFileSync('./shared/js/idb.js', 'utf8');
+const commonCode = fs.readFileSync('./shared/js/common.js', 'utf8');
+
+const scriptMatch = serviceHtml.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(scriptMatch, 'в сервисе не найден встроенный скрипт');
+
+const xlsxSandbox = {};
+const XLSX = new Function(
+    'self', 'window', 'globalThis', 'module', 'exports',
+    `${xlsxCode}\nreturn (typeof XLSX !== 'undefined' ? XLSX : self.XLSX);`
+)(xlsxSandbox, xlsxSandbox, xlsxSandbox, undefined, undefined);
+
+const noop = () => {};
+const fakeDocument = {
+    readyState: 'loading',
+    addEventListener: noop,
+    getElementById: () => null,
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    body: {
+        dataset: {},
+        classList: { add: noop, remove: noop, toggle: noop },
+        insertAdjacentHTML: noop
+    },
+    createElement: () => ({
+        style: {},
+        classList: { add: noop, remove: noop, toggle: noop },
+        appendChild: noop,
+        addEventListener: noop
+    })
+};
+const fakeWindow = {
+    addEventListener: noop,
+    removeEventListener: noop,
+    dispatchEvent: () => true,
+    localStorage: { getItem: () => null, setItem: noop }
+};
+const config = {
+    PORTAL_CONFIG: { services: [] },
+    PORTAL_VERSION: '1.0.9',
+    PORTAL_RELEASE_DATE: '30.11.2026'
+};
+
+const factory = new Function(
+    'self', 'window', 'document', 'globalThis', 'module', 'exports', 'XLSX', 'Chart',
+    `${idbCode}\n${commonCode}\n${scriptMatch[1]}\nreturn {
+        OTIF_TABS, OTIF_TARGET, OTIF_REASON_LABELS,
+        OTIF_WAREHOUSE_UNIT,
+        otifFindHeaderRow, otifValidateHeaders, otifParseRows, otifFlag,
+        otifDateKey, otifAddDays, otifDayDiff, otifPeriodBounds,
+        otifPeriodKeyAt, otifPeriodIndexAt, otifFormatDateKey, otifFormatShortDate,
+        otifBuildAggregates, otifAggEmployees, otifComputeTotals,
+        otifPriorityEmployees, OTIF_PRIORITY_MIN_ORDERS,
+        otifFilterOrders, otifSearchOrders, otifSearchEmployees,
+        otifBuildDaySeries, otifReasonBreakdown, otifTypeStats,
+        otifFilterOptions, otifSortList, otifPct, otifFmtPct, otifPeriodLabel,
+        otifBuildEmployeeExportRows, otifBuildOrderExportRows, otifBuildDayExportRows,
+        otifRateTone, otifEmployeeName, otifFmtNumber, otifPlural, state,
+        otifEmployeeTargetStats, otifPeriodPresetRange, otifPeriodPresetMatches,
+        otifFmtMinutes, otifDelayMinutes, otifIsRefusal, otifBuildPeriodHistogram
+    };`
+);
+const api = factory(config, fakeWindow, fakeDocument, config, undefined, undefined, XLSX, undefined);
+
+const workbook = XLSX.read(fs.readFileSync(SAMPLE_PATH), { type: 'buffer', cellDates: true });
+const jsonData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {
+    header: 1,
+    defval: '',
+    raw: true
+});
+const parsed = api.otifParseRows(jsonData, { fileName: 'OTIF.xlsx' });
+const aggregates = api.otifBuildAggregates(parsed.records);
+const orders = aggregates.orders;
+const employees = aggregates.employees;
+const totals = api.otifComputeTotals(orders);
+const days = api.otifBuildDaySeries(orders);
+
+/* ---------- Структура сервиса ---------- */
+
+test('otif: три вкладки и справочный ориентир 98%', () => {
+    assert.deepEqual(api.OTIF_TABS.map(tab => tab.key), ['employees', 'orders', 'dynamics']);
+    assert.equal(api.OTIF_TARGET, 98);
+    assert.ok(serviceHtml.includes('data-version-service="otif"'));
+    assert.ok(serviceHtml.includes('id="employeeModal"'));
+    assert.ok(serviceHtml.includes('id="orderModal"'));
+    assert.ok(serviceHtml.includes('id="infoModal"'));
+    assert.ok(serviceHtml.includes('target-chip'));
+    assert.ok(serviceHtml.includes('справочно'));
+});
+
+test('otif: в разметке нет захардкоженной версии сервиса', () => {
+    const withoutConfig = serviceHtml.replace(/data-version-service="[^"]+"/g, '');
+    assert.equal(withoutConfig.match(/v\d+\.\d+/), null);
+});
+
+test('otif: состояние доступно до первой отрисовки вкладок', () => {
+    assert.equal(api.state.tab, 'employees');
+    assert.equal('warehouseOnly' in api.state.filters, false);
+    assert.equal('employee' in api.state.filters, false);
+    assert.equal(api.state.filters.store, '');
+    assert.equal('unit' in api.state.filters, false);
+    assert.equal(api.state.filters.type, '');
+    assert.equal(api.state.filters.result, '');
+    assert.equal('empStatus' in api.state, false);
+    assert.equal('orderResult' in api.state, false);
+    assert.equal('priorityUnit' in api.state, false);
+});
+
+test('otif: подписи количеств согласуются с числом', () => {
+    assert.equal(api.otifPlural(1, 'сотрудник', 'сотрудника', 'сотрудников'), 'сотрудник');
+    assert.equal(api.otifPlural(2, 'сотрудник', 'сотрудника', 'сотрудников'), 'сотрудника');
+    assert.equal(api.otifPlural(11, 'сотрудник', 'сотрудника', 'сотрудников'), 'сотрудников');
+    assert.equal(api.otifPlural(21, 'сотрудник', 'сотрудника', 'сотрудников'), 'сотрудник');
+});
+
+/* ---------- Заголовки ---------- */
+
+test('otif: строка заголовков находится после применённых фильтров', () => {
+    assert.equal(api.otifFindHeaderRow(jsonData), 2);
+    assert.equal(parsed.headerRow, 2);
+    assert.equal(parsed.indexes.order, 4);
+    assert.equal(parsed.indexes.done, 18);
+    assert.equal(parsed.indexes.otif, 21);
+    assert.equal(parsed.indexes.ldap, 22);
+});
+
+test('otif: обязательные колонки проверяются по именам', () => {
+    const headers = [...jsonData[2]];
+    headers.splice(headers.indexOf('OTIF'), 1);
+    const validation = api.otifValidateHeaders(headers);
+    assert.equal(validation.ok, false);
+    assert.ok(validation.missing.includes('OTIF'));
+});
+
+test('otif: без строки заголовков разбор завершается понятной ошибкой', () => {
+    assert.throws(() => api.otifParseRows([['нет заголовков']]), /заголовков/i);
+});
+
+/* ---------- Разбор и агрегация ---------- */
+
+test('otif: строки и заказы разбираются без потерь', () => {
+    assert.equal(parsed.records.length, 5907);
+    assert.equal(orders.length, 4295);
+    assert.equal(employees.length, 25);
+    assert.equal(new Set(orders.map(order => order.id)).size, 4295);
+    assert.ok(parsed.records.every(record => record.unit === api.OTIF_WAREHOUSE_UNIT));
+    assert.ok(employees.every(employee => employee.unit === api.OTIF_WAREHOUSE_UNIT));
+});
+
+test('otif: метаданные отчёта содержат период и объёмы', () => {
+    assert.equal(parsed.meta.rowCount, 5907);
+    assert.equal(parsed.meta.orderCount, 4295);
+    assert.equal(parsed.meta.employeeCount, 25);
+    assert.equal(parsed.meta.storeCount, 1);
+    assert.equal(parsed.meta.periodFrom, '2026-11-01');
+    assert.equal(parsed.meta.periodTo, '2026-11-18');
+});
+
+test('otif: строка разобрана в поля с признаками и сотрудником', () => {
+    const line = parsed.records[0];
+    assert.equal(line.order, '3001426105800665');
+    assert.equal(line.ldap, '60095695');
+    assert.equal(line.fio, 'Антоненко И. Н.');
+    assert.equal(line.onTime, 1);
+    assert.equal(line.inFull, 1);
+    assert.equal(line.otif, 1);
+    assert.ok(Number.isFinite(line.completedAt));
+    assert.equal(api.otifDateKey(line.completedAt), '2026-11-03');
+});
+
+test('otif: заказ считается OTIF только если OTIF у всех строк', () => {
+    for (const order of orders) {
+        const isOtif = order.otifLines === order.lines;
+        assert.equal(order.otif, isOtif, `заказ ${order.id}`);
+        assert.equal(order.reason === 'otif', isOtif, `причина заказа ${order.id}`);
+    }
+});
+
+test('otif: заказы с несколькими сотрудниками учитываются у каждого', () => {
+    const multi = orders.filter(order => order.employeeCount > 1);
+    assert.equal(multi.length, 104);
+    assert.ok(multi.every(order => order.employeeCount <= 3));
+    assert.equal(orders.reduce((sum, order) => sum + order.employeeCount, 0), 4406);
+    assert.equal(employees.reduce((sum, employee) => sum + employee.orders, 0), 4406);
+});
+
+test('otif: InFull = 0 всегда обнуляет OnTime и OTIF', () => {
+    for (const line of parsed.records) {
+        if (line.inFull === 0) {
+            assert.equal(line.onTime, 0, `строка ${line.rowNumber}`);
+            assert.equal(line.otif, 0, `строка ${line.rowNumber}`);
+        }
+        if (line.otif === 1) {
+            assert.equal(line.onTime, 1, `строка ${line.rowNumber}`);
+            assert.equal(line.inFull, 1, `строка ${line.rowNumber}`);
+        }
+    }
+    for (const order of orders) {
+        assert.equal(order.inFull === false && order.onTime === true, false, `заказ ${order.id}`);
+        assert.equal(order.otif === true && (order.onTime === false || order.inFull === false), false, `заказ ${order.id}`);
+    }
+    for (const employee of employees) {
+        assert.ok(employee.onTimeLines <= employee.inFullLines, `сотрудник ${employee.ldap}`);
+        assert.ok(employee.otifLines <= employee.onTimeLines, `сотрудник ${employee.ldap}`);
+    }
+});
+
+/* ---------- Метрики ---------- */
+
+test('otif: итоги по строкам совпадают с исходным отчётом', () => {
+    assert.equal(totals.lines, 5907);
+    assert.equal(totals.otifLines, 5819);
+    assert.equal(totals.onTimeLines, 5819);
+    assert.equal(totals.inFullLines, 5878);
+});
+
+test('otif: итоги по заказам и доли рассчитаны верно', () => {
+    assert.equal(totals.orders, 4295);
+    assert.equal(totals.otifOrders, 4234);
+    assert.equal(totals.onTimeOrders, 4234);
+    assert.equal(totals.inFullOrders, 4270);
+    assert.equal(totals.problemOrders, 61);
+    assert.ok(Math.abs(totals.orderPct - 98.57974388824215) < 1e-9);
+    assert.ok(Math.abs(totals.rowPct - 98.51024208566108) < 1e-9);
+    assert.equal(totals.employees, 25);
+    assert.equal(totals.stores, 1);
+});
+
+test('otif: причины не-OTIF делятся на опоздание и неполноту', () => {
+    const breakdown = api.otifReasonBreakdown(orders);
+    assert.equal(breakdown.total, 4295);
+    assert.equal(breakdown.otif, 4234);
+    assert.equal(breakdown.late, 36);
+    assert.equal(breakdown.incomplete, 0);
+    assert.equal(breakdown.both, 25);
+    assert.equal(breakdown.problem, 61);
+});
+
+test('otif: топ сотрудника по объёму совпадает с отчётом', () => {
+    const top = employees[0];
+    assert.equal(top.ldap, '60204725');
+    assert.equal(top.fio, 'Макаров М. П.');
+    assert.equal(top.orders, 525);
+    assert.equal(top.lines, 765);
+    assert.equal(top.otifLines, 762);
+    assert.equal(top.problemLines, 3);
+    assert.ok(Math.abs(top.otifLinePct - 99.6078431372549) < 1e-9);
+    assert.equal('otifOrders' in top, false);
+    assert.equal('problemOrders' in top, false);
+    assert.equal('otifPct' in top, false);
+});
+
+test('otif: метрики сотрудника считаются только по его строкам', () => {
+    const top = employees[0];
+    assert.equal(top.problemLines, top.lines - top.otifLines);
+    assert.ok(Math.abs(top.onTimeLinePct - (top.onTimeLines / top.lines) * 100) < 1e-9);
+    assert.ok(Math.abs(top.inFullLinePct - (top.inFullLines / top.lines) * 100) < 1e-9);
+    assert.equal(top.lateLines, 1);
+    assert.ok(Math.abs(top.avgDelayMin - top.delayMinTotal / top.lateLines) < 1e-9);
+    for (const employee of employees) {
+        assert.equal('otifOrders' in employee, false);
+        assert.equal('onTimeOrders' in employee, false);
+        assert.equal('inFullOrders' in employee, false);
+        assert.equal('problemOrders' in employee, false);
+        assert.equal('delayOrders' in employee, false);
+        assert.equal(employee.problemLines, employee.lines - employee.otifLines);
+    }
+});
+
+test('otif: топ-10 для внимания сортируется по OTIF сотрудника', () => {
+    const top = api.otifPriorityEmployees(employees);
+    assert.equal(top.length, 10);
+    assert.ok(top.every(employee => employee.orders >= api.OTIF_PRIORITY_MIN_ORDERS));
+    for (let index = 1; index < top.length; index++) {
+        assert.ok(top[index - 1].otifLinePct <= top[index].otifLinePct);
+        if (top[index - 1].otifLinePct === top[index].otifLinePct) {
+            assert.ok(top[index - 1].problemLines >= top[index].problemLines);
+        }
+    }
+
+    const shortened = api.otifPriorityEmployees(employees, 4);
+    assert.equal(shortened.length, 4);
+    assert.ok(top.every(employee => employee.name === (employee.fio || employee.ldap || 'Без ФИО')));
+    assert.ok(top.every(employee => employee.unit === api.OTIF_WAREHOUSE_UNIT));
+});
+
+test('otif: типы заказов агрегируются с долей OTIF', () => {
+    const types = api.otifTypeStats(orders);
+    assert.equal(types.length, 3);
+    assert.deepEqual(types.map(item => item.type), ['внутренний отзыв', 'оффлайн', 'онлайн']);
+    assert.equal(types.reduce((sum, item) => sum + item.orders, 0), 4295);
+    assert.equal(types.find(item => item.type === 'онлайн').otif, 455);
+});
+
+/* ---------- Фильтры, поиск, сортировка ---------- */
+
+test('otif: анализ ограничен отделом складских операций цепи поставок', () => {
+    assert.equal(orders.length, 4295);
+    assert.ok(orders.every(order => order.units.every(unit => unit === api.OTIF_WAREHOUSE_UNIT)));
+    assert.ok(parsed.records.every(record => record.unit === api.OTIF_WAREHOUSE_UNIT));
+    assert.ok(parsed.records.every(record => record.inFull === 1 || record.onTime === 0));
+});
+
+test('otif: при разборе другие подразделения отбрасываются, флаги согласуются', () => {
+    const headers = ['№ заказа', 'Артикул', 'OnTime', 'InFull', 'OTIF', 'ЛДАП', 'ФИО', 'Подразделение', 'Время завершения подбора сборки'];
+    const rows = [
+        headers,
+        ['1001', 'SKU-1', 1, 0, 1, 'IVANOV', 'Иванов И. И.', api.OTIF_WAREHOUSE_UNIT, ''],
+        ['1002', 'SKU-2', 1, 1, 1, 'PETROV', 'Петров П. П.', api.OTIF_WAREHOUSE_UNIT, ''],
+        ['1003', 'SKU-3', 1, 1, 1, 'SIDOROV', 'Сидоров С. С.', 'дирекция', '']
+    ];
+    const result = api.otifParseRows(rows, { fileName: 'mini.xlsx' });
+    assert.equal(result.records.length, 2);
+    assert.equal(result.meta.rowCount, 2);
+    assert.equal(result.meta.orderCount, 2);
+    assert.equal(result.meta.employeeCount, 2);
+    assert.equal(result.records[0].onTime, 0);
+    assert.equal(result.records[0].inFull, 0);
+    assert.equal(result.records[0].otif, 0);
+    assert.equal(result.records[1].otif, 1);
+    assert.ok(result.records.every(record => record.unit === api.OTIF_WAREHOUSE_UNIT));
+});
+
+test('otif: фильтры по дате и результату работают совместно', () => {
+    const byDate = api.otifFilterOrders(orders, { dateFrom: '2026-11-01', dateTo: '2026-11-10' });
+    assert.ok(byDate.length > 0);
+    assert.ok(byDate.every(order => order.dateKey >= '2026-11-01' && order.dateKey <= '2026-11-10'));
+    const late = api.otifFilterOrders(orders, { result: 'late' });
+    assert.equal(late.length, 36);
+    assert.ok(late.every(order => order.reason === 'late'));
+    const problems = api.otifFilterOrders(orders, { result: 'problem' });
+    assert.equal(problems.length, 61);
+});
+
+test('otif: поиск по заказу и сотруднику учитывает несколько слов', () => {
+    assert.equal(api.otifSearchOrders(orders, '60204725').length, 525);
+    assert.ok(api.otifSearchOrders(orders, 'Макаров').length > 0);
+    const employeeList = api.otifSearchEmployees(employees, 'Макаров');
+    assert.equal(employeeList.length, 1);
+    assert.equal(employeeList[0].ldap, '60204725');
+});
+
+test('otif: список значений фильтров не содержит сотрудников и подразделений', () => {
+    const options = api.otifFilterOptions(parsed.records);
+    assert.equal(options.stores.length, 1);
+    assert.equal('units' in options, false);
+    assert.equal(options.types.length, 3);
+    assert.equal('employees' in options, false);
+});
+
+test('otif: сортировка не меняет исходный список', () => {
+    const source = [{ n: 2 }, { n: 1 }, { n: 3 }];
+    const sorted = api.otifSortList(source, 'n', 1);
+    assert.deepEqual(sorted.map(item => item.n), [1, 2, 3]);
+    assert.deepEqual(source.map(item => item.n), [2, 1, 3]);
+});
+
+/* ---------- Динамика ---------- */
+
+test('otif: дневная динамика заполняет все 18 дней периода', () => {
+    assert.equal(days.length, 18);
+    assert.equal(days[0].dateKey, '2026-11-01');
+    assert.equal(days[days.length - 1].dateKey, '2026-11-18');
+    assert.equal(days.reduce((sum, day) => sum + day.orders, 0), 4295);
+    assert.equal(days.reduce((sum, day) => sum + day.lines, 0), 5907);
+    assert.equal(days.reduce((sum, day) => sum + day.otifLines, 0), 5819);
+    assert.equal(days.reduce((sum, day) => sum + day.late + day.incomplete + day.both, 0), 61);
+    assert.equal(api.otifPeriodLabel(orders), '01.11.2026 — 18.11.2026');
+});
+
+test('otif: дневные проценты не выходят за границы 0–100', () => {
+    for (const day of days) {
+        for (const value of [day.otifPct, day.onTimePct, day.inFullPct, day.employeeOtifPct]) {
+            assert.ok(value >= 0 && value <= 100);
+        }
+    }
+});
+
+/* ---------- Форматирование и экспорт ---------- */
+
+test('otif: вспомогательные функции дат и процентов', () => {
+    assert.equal(api.otifAddDays('2026-11-30', 1), '2026-12-01');
+    assert.equal(api.otifDayDiff('2026-11-01', '2026-11-18'), 17);
+    assert.equal(api.otifFormatDateKey('2026-11-05'), '05.11.2026');
+    assert.equal(api.otifFormatShortDate('2026-11-05'), '05.11');
+    assert.equal(api.otifPct(1, 4), 25);
+    assert.equal(api.otifPct(0, 0), null);
+    assert.equal(api.otifFmtPct(96.61), '96,6%');
+    assert.equal(api.otifRateTone(98), 'good');
+    assert.equal(api.otifRateTone(95), 'warn');
+    assert.equal(api.otifRateTone(92), 'warn');
+    assert.equal(api.otifRateTone(80), 'bad');
+});
+
+test('otif: ползунок периода покрывает все календарные дни отчёта', () => {
+    const bounds = api.otifPeriodBounds(parsed.records);
+    assert.deepEqual(bounds, { minKey: '2026-11-01', maxKey: '2026-11-18', days: 18 });
+    assert.equal(api.otifPeriodKeyAt(0, bounds), '2026-11-01');
+    assert.equal(api.otifPeriodKeyAt(4, bounds), '2026-11-05');
+    assert.equal(api.otifPeriodKeyAt(17, bounds), '2026-11-18');
+    assert.equal(api.otifPeriodKeyAt(99, bounds), '2026-11-18');
+    assert.equal(api.otifPeriodIndexAt('2026-11-05', 0, bounds), 4);
+    assert.equal(api.otifPeriodIndexAt('', 7, bounds), 7);
+    assert.equal(api.otifPeriodIndexAt('2026-11-18', 0, bounds), 17);
+    assert.deepEqual(api.otifPeriodBounds([]), { minKey: '', maxKey: '', days: 0 });
+});
+
+test('otif: гистограмма периода строит все дни и подписи дат', () => {
+    const previousPeriod = api.state.period;
+    const previousOrders = api.state.orders;
+    api.state.period = api.otifPeriodBounds(parsed.records);
+    api.state.orders = orders;
+    const hist = api.otifBuildPeriodHistogram();
+    assert.equal(hist.length, 18);
+    assert.equal(hist[0].key, '2026-11-01');
+    assert.equal(hist[17].key, '2026-11-18');
+    assert.equal(hist.reduce((sum, day) => sum + day.count, 0), orders.length);
+    assert.equal(api.otifFormatShortDate(hist[0].key), '01.11');
+    api.state.period = previousPeriod;
+    api.state.orders = previousOrders;
+});
+
+test('otif: без ФИО сотрудник подписывается значением ЛДАП', () => {
+    assert.equal(api.otifEmployeeName({ fio: '', ldap: 'WMSAPI' }), 'WMSAPI');
+    assert.equal(api.otifEmployeeName({ fio: '   ', ldap: 'AZADOROZHNYY' }), 'AZADOROZHNYY');
+    assert.equal(api.otifEmployeeName({ fio: 'Иванов И. И.', ldap: 'IVANOV' }), 'Иванов И. И.');
+    assert.equal(api.otifEmployeeName({ fio: '', ldap: '' }), 'Без ФИО');
+    assert.ok(employees.every(employee => employee.name === api.otifEmployeeName(employee)));
+});
+
+test('otif: признаки распознаются из чисел, строк и булевых значений', () => {
+    assert.equal(api.otifFlag(1), 1);
+    assert.equal(api.otifFlag('1'), 1);
+    assert.equal(api.otifFlag('да'), 1);
+    assert.equal(api.otifFlag(true), 1);
+    assert.equal(api.otifFlag(0), 0);
+    assert.equal(api.otifFlag('нет'), 0);
+    assert.equal(api.otifFlag(''), 0);
+});
+
+test('otif: экспортные таблицы содержат все строки и заголовки', () => {
+    const employeeRows = api.otifBuildEmployeeExportRows(employees);
+    const orderRows = api.otifBuildOrderExportRows(orders);
+    const dayRows = api.otifBuildDayExportRows(days);
+    assert.equal(employeeRows.length, employees.length + 1);
+    assert.equal(orderRows.length, orders.length + 1);
+    assert.equal(dayRows.length, days.length + 1);
+    assert.equal(employeeRows[0][0], 'ФИО');
+    assert.equal(orderRows[0][0], '№ заказа');
+    assert.equal(dayRows[0][0], 'Дата');
+    assert.equal(employeeRows[1][1], '60204725');
+    assert.equal(orderRows[1][1].split('.').length, 3);
+    assert.ok(employeeRows[0].includes('OTIF сотрудника, %'));
+    assert.ok(employeeRows[0].includes('Не-OTIF строк'));
+    assert.ok(employeeRows[0].includes('Отказы (ОТКАЗ), шт.'));
+    assert.ok(orderRows[0].includes('Частичные сборки, шт.'));
+    assert.ok(dayRows[0].includes('Отказы (ОТКАЗ), шт.'));
+    assert.ok(dayRows[0].includes('Частичные сборки, шт.'));
+    assert.ok(dayRows[0].includes('Частичные заказы'));
+    assert.equal(dayRows[0].includes('Неполные'), false);
+    assert.equal(employeeRows[0].includes('OTIF строк, %'), false);
+    assert.equal(employeeRows[0].includes('OTIF заказов'), false);
+    assert.equal(employeeRows[0].includes('Проблемные заказы'), false);
+});
+
+/* ---------- Период, опоздания, отмены и модалки ---------- */
+
+test('otif: пресеты периода считаются от последнего дня отчёта', () => {
+    const bounds = api.otifPeriodBounds(parsed.records);
+    const previous = api.state.period;
+    api.state.period = bounds;
+    assert.deepEqual(api.otifPeriodPresetRange('all'), [0, 17]);
+    assert.deepEqual(api.otifPeriodPresetRange('7'), [11, 17]);
+    assert.deepEqual(api.otifPeriodPresetRange('30'), [0, 17]);
+    assert.deepEqual(api.otifPeriodPresetRange('month'), [0, 17]);
+    assert.equal(api.otifPeriodPresetRange('unknown'), null);
+
+    api.state.filters.dateFrom = '2026-11-12';
+    api.state.filters.dateTo = '2026-11-18';
+    assert.equal(api.otifPeriodPresetMatches('7'), true);
+    assert.equal(api.otifPeriodPresetMatches('all'), false);
+    api.state.filters.dateFrom = '2026-11-01';
+    api.state.filters.dateTo = '2026-11-18';
+    assert.equal(api.otifPeriodPresetMatches('all'), true);
+
+    api.state.period = { minKey: '', maxKey: '', days: 0 };
+    assert.deepEqual(api.otifPeriodPresetRange('all'), null);
+    api.state.period = previous;
+});
+
+test('otif: сотрудники ниже ориентира 98% считаются по OTIF сотрудника', () => {
+    const stats = api.otifEmployeeTargetStats(employees);
+    assert.equal(stats.total, 25);
+    assert.equal(stats.below, 9);
+    assert.equal(stats.pct, 36);
+    assert.deepEqual(api.otifEmployeeTargetStats([]), { total: 0, below: 0, pct: null });
+    assert.deepEqual(api.otifEmployeeTargetStats(null), { total: 0, below: 0, pct: null });
+});
+
+test('otif: опоздание считается в минутах и не уходит в минус', () => {
+    const plan = Date.UTC(2026, 10, 1, 10, 0, 0);
+    assert.equal(api.otifDelayMinutes(plan + 45 * 60000, plan), 45);
+    assert.equal(api.otifDelayMinutes(plan - 30 * 60000, plan), 0);
+    assert.equal(api.otifDelayMinutes(NaN, plan), 0);
+    assert.equal(api.otifDelayMinutes(plan, null), 0);
+    assert.equal(api.otifFmtMinutes(0), '—');
+    assert.equal(api.otifFmtMinutes(45), '45 мин');
+    assert.equal(api.otifFmtMinutes(125.6), '2 ч 6 мин');
+    assert.equal(api.otifFmtMinutes(1500), '1 д 1 ч');
+});
+
+test('otif: итоги опозданий и отмен совпадают с образцом', () => {
+    assert.equal(totals.delayOrders, 36);
+    assert.ok(Math.abs(totals.avgDelayMin - 94.19444351851851) < 1e-6);
+    assert.ok(Math.abs(totals.delayMinMax - 2017.0000166666666) < 1e-6);
+    assert.equal(totals.cancelled, 921);
+    assert.equal(totals.cancelledLines, 29);
+    assert.equal(totals.cancelledOrders, 25);
+
+    const maxOrder = orders.find(order => order.id === '3001426117418480');
+    assert.ok(maxOrder);
+    assert.ok(Math.abs(maxOrder.delayMin - 2017.0000166666666) < 1e-6);
+    assert.equal(maxOrder.delayLines, 1);
+
+    const topEmployee = employees.find(employee => employee.ldap === '60204725');
+    assert.ok(topEmployee);
+    assert.equal(topEmployee.lateLines, 1);
+    assert.equal(topEmployee.avgDelayMin, 166);
+    assert.equal(topEmployee.cancelledLines, 2);
+});
+
+test('otif: отказы (ОТКАЗ) отделены от частичных отмен', () => {
+    assert.equal(api.otifIsRefusal('Отказ'), true);
+    assert.equal(api.otifIsRefusal('  отказ  '), true);
+    assert.equal(api.otifIsRefusal('Частично'), false);
+    assert.equal(api.otifIsRefusal('Завершено'), false);
+    assert.equal(api.otifIsRefusal(''), false);
+
+    const refusedRecords = parsed.records.filter(record => record.refused);
+    assert.equal(refusedRecords.length, 5);
+    assert.ok(refusedRecords.every(record => record.status === 'Отказ'));
+    assert.ok(refusedRecords.every(record => record.refusedQty === record.cancelled));
+    assert.ok(refusedRecords.every(record => record.partialCancelQty === 0));
+    assert.ok(parsed.records.filter(record => record.partialCancelQty > 0)
+        .every(record => record.status === 'Частично'));
+
+    assert.equal(totals.refusedQty, 53);
+    assert.equal(totals.refusedLines, 5);
+    assert.equal(totals.refusedOrders, 5);
+    assert.equal(totals.partialCancelQty, 868);
+    assert.equal(totals.partialCancelLines, 24);
+    assert.equal(totals.partialCancelOrders, 20);
+    assert.ok(Math.abs(totals.refusedQty + totals.partialCancelQty - totals.cancelled) < 1e-9);
+
+    const dayRefused = days.reduce((sum, day) => sum + day.refusedQty, 0);
+    const dayPartial = days.reduce((sum, day) => sum + day.partialCancelQty, 0);
+    assert.ok(Math.abs(dayRefused - totals.refusedQty) < 1e-9);
+    assert.ok(Math.abs(dayPartial - totals.partialCancelQty) < 1e-9);
+
+    const orderRefused = orders.filter(order => order.refusedLines > 0);
+    assert.equal(orderRefused.length, 5);
+    assert.ok(orderRefused.every(order => order.refused && order.refusedQty > 0));
+});
+
+test('otif: отказы и частичные сборки восстанавливаются из статуса в старых записях', () => {
+    const legacy = parsed.records.map(record => {
+        const copy = { ...record };
+        delete copy.refused;
+        delete copy.refusedQty;
+        delete copy.partialCancelQty;
+        return copy;
+    });
+    assert.equal(legacy.some(record => 'refused' in record), false);
+    const rebuilt = api.otifBuildAggregates(legacy);
+    const rebuiltTotals = api.otifComputeTotals(rebuilt.orders);
+    assert.equal(rebuiltTotals.refusedQty, totals.refusedQty);
+    assert.equal(rebuiltTotals.refusedLines, totals.refusedLines);
+    assert.equal(rebuiltTotals.partialCancelQty, totals.partialCancelQty);
+    assert.equal(rebuiltTotals.partialCancelLines, totals.partialCancelLines);
+});
+
+test('otif: опоздание восстанавливается из дат в старых записях IndexedDB', () => {
+    const legacy = parsed.records.map(record => {
+        const copy = { ...record };
+        delete copy.delayMin;
+        return copy;
+    });
+    assert.equal(legacy.some(record => 'delayMin' in record), false);
+    const rebuilt = api.otifBuildAggregates(legacy);
+    const rebuiltTotals = api.otifComputeTotals(rebuilt.orders);
+    assert.equal(rebuiltTotals.delayOrders, totals.delayOrders);
+    assert.ok(Math.abs(rebuiltTotals.avgDelayMin - totals.avgDelayMin) < 1e-9);
+    assert.equal(rebuiltTotals.delayMinMax, totals.delayMinMax);
+});
+
+test('otif: дни содержат опоздания и отмены', () => {
+    const first = days.find(day => day.dateKey === '2026-11-01');
+    assert.ok(first);
+    assert.equal(first.cancelled, 6);
+    assert.ok(first.cancelledLines > 0);
+    assert.ok(first.delayOrders > 0);
+    assert.ok(first.avgDelayMin > 0);
+    assert.equal(first.delayMinMax, 7);
+    assert.ok(days.every(day => Number.isFinite(day.avgDelayMin)));
+});
+
+test('otif: гистограмма периода, подписи дат и модалки слоями есть в разметке', () => {
+    assert.ok(serviceHtml.includes('id="periodHist"'));
+    assert.ok(serviceHtml.includes('id="periodHistLabels"'));
+    for (const preset of ['all', '7', '30', 'month']) {
+        assert.ok(serviceHtml.includes(`data-period-preset="${preset}"`));
+    }
+    assert.equal(serviceHtml.includes('type="date"'), false);
+    assert.equal(serviceHtml.includes('id="fDateFrom"'), false);
+    assert.ok(serviceHtml.includes('class="btn btn-reset"'));
+    assert.ok(serviceHtml.includes('function otifFilterDay'));
+    assert.ok(serviceHtml.includes('otifFilterDay(this.dataset.day)'));
+    assert.ok(serviceHtml.includes('id="delayChart"'));
+    assert.ok(serviceHtml.includes('id="cancelledChart"'));
+    assert.equal(serviceHtml.includes('OTIF сотрудника'), true);
+    assert.equal(serviceHtml.includes('Общий OTIF'), true);
+    assert.equal(serviceHtml.includes('Отказы (ОТКАЗ), шт.'), true);
+    const kpiCode = serviceHtml.slice(
+        serviceHtml.indexOf('function otifRenderKpi'),
+        serviceHtml.indexOf('function otifRenderPriorityCards')
+    );
+    assert.equal(kpiCode.includes('Отказы (ОТКАЗ), шт.'), false);
+    assert.equal(kpiCode.includes('Сотрудники ниже ориентира'), false);
+    assert.equal(kpiCode.includes('otifEmployeeTargetStats'), false);
+    assert.ok(kpiCode.includes('Общий OTIF'));
+    assert.equal(serviceHtml.includes('id="fUnit"'), false);
+    assert.equal(serviceHtml.includes('priorityUnitFilter'), false);
+    assert.equal(serviceHtml.includes('otifPriorityUnits'), false);
+    assert.equal(serviceHtml.includes('priority-dept-filter'), false);
+    assert.equal(serviceHtml.includes('id="empStatusFilter"'), false);
+    assert.equal(serviceHtml.includes('id="orderResultFilter"'), false);
+    assert.equal(serviceHtml.includes('table-filter'), false);
+    assert.equal(serviceHtml.includes('function otifFilterEmployeesByStatus'), false);
+    assert.equal(serviceHtml.includes('function otifFilterOrdersByResult'), false);
+    const cancelledCode = serviceHtml.slice(
+        serviceHtml.indexOf('function otifRenderCancelledChart'),
+        serviceHtml.indexOf('function otifBuildEmployeeDaySeries')
+    );
+    assert.ok(cancelledCode.includes("type: 'bar'"));
+    assert.ok(cancelledCode.includes("type: 'line'"));
+    assert.ok(cancelledCode.includes('Отказы (ОТКАЗ), заказов'));
+    assert.ok(cancelledCode.includes('Частичные сборки, заказов'));
+    assert.ok(cancelledCode.includes('day.refusedOrders'));
+    assert.ok(cancelledCode.includes('day.partialCancelOrders'));
+    assert.ok(cancelledCode.includes("otifCountScale('Заказов')"));
+    const dailyCode = serviceHtml.slice(
+        serviceHtml.indexOf('function otifDailyChartConfig'),
+        serviceHtml.indexOf('function otifRenderDailyChart')
+    );
+    assert.ok(dailyCode.includes("label: 'OTIF сотрудника'"));
+    assert.ok(dailyCode.includes('day.employeeOtifPct'));
+    assert.equal(dailyCode.includes("label: 'OnTime заказов'"), false);
+    assert.ok(serviceHtml.includes("const displayName = cleanValue(employee.name) || otifEmployeeName(employee);"));
+    assert.equal(serviceHtml.includes('Неполные'), false);
+    assert.ok(serviceHtml.includes('Частичные заказы'));
+    assert.equal(serviceHtml.includes('OTIF строк, %'), false);
+    assert.equal(serviceHtml.includes('OTIF строк</span>'), false);
+    assert.equal(serviceHtml.includes('id="fWarehouseOnly"'), false);
+    assert.equal(serviceHtml.includes('Только отдел складских операций цепи поставок'), false);
+    assert.equal(serviceHtml.includes('warehouseOnly'), false);
+    assert.equal(serviceHtml.includes('filter-toggle'), false);
+    assert.equal(serviceHtml.includes('id="fEmployee"'), false);
+    assert.ok(serviceHtml.includes('function otifBuildEmployeeDaySeries'));
+    assert.ok(serviceHtml.includes('Строки и OTIF сотрудника по дням'));
+    assert.ok(serviceHtml.includes('Заказы с не-OTIF строками'));
+    assert.equal(serviceHtml.includes('employeeChart'), false);
+    assert.equal(serviceHtml.includes('otif-chart-featured'), false);
+    assert.equal(serviceHtml.includes('priority-ldap'), false);
+    assert.ok(serviceHtml.includes('<span id="dataInfo"></span>'));
+    assert.ok(serviceHtml.includes('function otifUpdateModalStack'));
+    assert.ok(serviceHtml.includes('function otifCloseTopModal'));
+    assert.ok(serviceHtml.includes('otifOpenModal(\'orderModal\')'));
+    assert.equal(serviceHtml.includes('setupEscapeToClose('), false);
+});
+
+test('otif: инфо-модалка компактная, без методических формул', () => {
+    assert.ok(serviceHtml.includes('id="infoModal"'));
+    assert.ok(serviceHtml.includes('Информация и инструкция'));
+    assert.ok(serviceHtml.includes('class="important-header"'));
+    assert.ok(serviceHtml.includes('class="info-cards"'));
+    assert.equal(serviceHtml.includes('🧮 Формулы'), false);
+    assert.equal(serviceHtml.includes('Как заказы закрепляются за сотрудниками'), false);
+    assert.equal(serviceHtml.includes('📅 Период и дата заказа'), false);
+});
+
+test('otif: таблица сотрудников по умолчанию показывает не-OTIF строки первыми', () => {
+    assert.deepEqual(api.state.empSort, { field: 'problemLines', dir: -1 });
+    const sorted = api.otifSortList(employees, 'problemLines', -1);
+    assert.ok(sorted[0].problemLines >= sorted[1].problemLines);
+    assert.ok(sorted[sorted.length - 1].problemLines <= sorted[0].problemLines);
+});

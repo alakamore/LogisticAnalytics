@@ -7,9 +7,20 @@
    ===================================================== */
 
 self.PORTAL_CONFIG = Object.freeze({
-    version: '1.0.8',
-    releaseDate: '28.11.2026',
+    version: '1.0.9',
+    releaseDate: '30.11.2026',
     services: Object.freeze([
+        Object.freeze({
+            id: 'otif',
+            title: 'OTIF Сотрудников',
+            version: '1.0.0',
+            icon: '🎯',
+            url: 'Services/otif/index.html',
+            desc: 'Анализ OTIF заказов и строк по сотрудникам: своевременность, полнота, причины не-OTIF и динамика по дням.',
+            accent: '#B45309',
+            grad: 'linear-gradient(135deg,#FCD34D,#B45309)',
+            glow: 'rgba(180,83,9,.45)',
+        }),
         Object.freeze({
             id: 'avs',
             title: 'AVS Контроль',

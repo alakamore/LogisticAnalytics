@@ -67,7 +67,8 @@ const SHELL = [
     './Services/corrections/index.html',
     './Services/anomalies/index.html',
     './Services/operativInventory/index.html',
-    './Services/operativInventoryForGoods/index.html'
+    './Services/operativInventoryForGoods/index.html',
+    './Services/otif/index.html'
 ];
 
 // Паттерны для динамического кэширования (runtime)
