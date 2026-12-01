@@ -2152,7 +2152,7 @@
 
         function otifPctCell(value, title) {
             const tone = otifRateTone(value);
-            const hint = title || `Ориентир ${OTIF_TARGET}% — справочно`;
+            const hint = title || `Ориентир ${OTIF_TARGET}%`;
             return `<span class="pct pct-${tone}" title="${escapeHtml(hint)}">${otifFmtPct(value)}</span>`;
         }
 
@@ -3719,7 +3719,7 @@
                     · Сотрудников: <b>${otifFmtNumber(totals.employees)}</b>
                     · Ниже ориентира: <b>${otifFmtNumber(target.below)}</b>
                     · Заказов: <b>${otifFmtNumber(totals.orders)}</b>
-                    <span class="target-chip">Ориентир ${OTIF_TARGET}% · справочно</span>
+                    <span class="target-chip">Ориентир ${OTIF_TARGET}%</span>
                 </div>
                 <div class="scope-file" title="${file}">${file}</div>`;
         }
@@ -5184,7 +5184,7 @@
                     `<span class="meta-chip">🆔 ${escapeHtml(employee.ldap)}</span>`,
                     employee.unit ? `<span class="meta-chip">🏢 ${escapeHtml(employee.unit)}</span>` : '',
                     `<span class="meta-chip">📅 ${escapeHtml(otifPeriodLabel(orders))}</span>`,
-                    `<span class="meta-chip gold">🎯 ориентир ${OTIF_TARGET}% · справочно</span>`
+                    `<span class="meta-chip gold">🎯 ориентир ${OTIF_TARGET}%</span>`
                 ].filter(Boolean);
                 meta.innerHTML = chips.join('');
             }
@@ -5370,7 +5370,7 @@
                 meta.innerHTML = [
                     `<span class="meta-chip">🗺️ ${escapeHtml(zoneLabel)}</span>`,
                     `<span class="meta-chip">📅 ${escapeHtml(dateLabel)}</span>`,
-                    `<span class="meta-chip gold">🎯 ориентир ${OTIF_TARGET}% · справочно</span>`
+                    `<span class="meta-chip gold">🎯 ориентир ${OTIF_TARGET}%</span>`
                 ].join('');
             }
 
