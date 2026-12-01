@@ -63,7 +63,8 @@ const factory = new Function(
         otifPriorityEmployees, OTIF_PRIORITY_MIN_ORDERS,
         otifFilterOrders, otifSearchOrders, otifSearchEmployees,
         otifBuildDaySeries, otifReasonBreakdown, otifTypeStats,
-        otifBuildZoneHeatmap, otifHeatTone,
+        otifBuildZoneHeatmap, otifHeatTone, otifBuildDeptStats,
+        otifBuildZoneCellDetail, otifZoneRecordDateKey,
         otifFilterOptions, otifSortList, otifPct, otifFmtPct, otifPeriodLabel,
         otifBuildEmployeeExportRows, otifBuildOrderExportRows, otifBuildDayExportRows,
         otifRateTone, otifEmployeeName, otifFmtNumber, otifPlural, state,
@@ -454,6 +455,78 @@ test('otif: пустые строки не создают зоны и дни т�
     assert.equal(heat.totals.otifPct, null);
 });
 
+test('otif: гистограмма по отделам считает OTIF строк', () => {
+    const depts = api.otifBuildDeptStats(parsed.records, orders);
+    assert.equal(depts.length, 15);
+    assert.equal(depts.reduce((sum, item) => sum + item.lines, 0), 5907);
+    assert.equal(depts.reduce((sum, item) => sum + item.otifLines, 0), 5819);
+    assert.deepEqual(depts.map(item => item.dept), [
+        '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15'
+    ]);
+
+    const first = depts.find(item => item.dept === '1');
+    assert.equal(first.lines, 1193);
+    assert.equal(first.otifLines, 1174);
+    assert.equal(first.problemLines, 19);
+    assert.equal(first.otifPct, api.otifPct(first.otifLines, first.lines));
+    assert.ok(first.orders > 0);
+    assert.ok(first.employees > 0);
+
+    const last = depts.find(item => item.dept === '15');
+    assert.equal(last.lines, 429);
+    assert.equal(last.otifLines, 428);
+    assert.ok(depts.every(item => item.otifPct >= 0 && item.otifPct <= 100));
+});
+
+test('otif: карточка ячейки тепловой карты описывает зону и день', () => {
+    const cell = api.otifBuildZoneCellDetail(parsed.records, orders, 'RM', '2026-11-01');
+    assert.equal(cell.zone, 'RM');
+    assert.equal(cell.dateKey, '2026-11-01');
+    assert.equal(cell.lines, 143);
+    assert.equal(cell.otifLines, 142);
+    assert.equal(cell.problemLines, 1);
+    assert.equal(cell.problems.length, 1);
+    assert.equal(cell.otifPct, api.otifPct(142, 143));
+    assert.ok(cell.orders > 0);
+    assert.ok(cell.employees > 0);
+    assert.equal(cell.employeeRows.reduce((sum, employee) => sum + employee.lines, 0), 143);
+    assert.ok(cell.employeeRows.every(employee => employee.otifPct >= 0 && employee.otifPct <= 100));
+    const problemRecord = parsed.records.find(record =>
+        record.zone === 'RM' &&
+        api.otifZoneRecordDateKey(record, orders.find(order => order.id === record.order)) === '2026-11-01' &&
+        !(record.onTime === 1 && record.inFull === 1)
+    );
+    assert.ok(problemRecord);
+    assert.equal(cell.problems[0].order, problemRecord.order);
+    assert.equal(cell.problems[0].otif, 0);
+});
+
+test('otif: итоговые ячейки тепловой карты охватывают день, зону и весь срез', () => {
+    const day = api.otifBuildZoneCellDetail(parsed.records, orders, '', '2026-11-08');
+    assert.equal(day.zone, '');
+    assert.equal(day.lines, 314);
+    assert.equal(day.otifLines, 300);
+    assert.equal(day.problemLines, 14);
+
+    const zone = api.otifBuildZoneCellDetail(parsed.records, orders, 'RM', '');
+    assert.equal(zone.lines, 3161);
+    assert.equal(zone.otifLines, 3143);
+
+    const all = api.otifBuildZoneCellDetail(parsed.records, orders, '', '');
+    assert.equal(all.lines, 5907);
+    assert.equal(all.otifLines, 5819);
+    assert.equal(all.problemLines, 88);
+    assert.equal(all.employeeRows.reduce((sum, employee) => sum + employee.lines, 0), 5907);
+    assert.equal(all.problems.length, 88);
+
+    const empty = api.otifBuildZoneCellDetail(parsed.records, orders, 'RM', '2020-01-01');
+    assert.equal(empty.lines, 0);
+    assert.equal(empty.otifLines, 0);
+    assert.equal(empty.otifPct, null);
+    assert.deepEqual(empty.employeeRows, []);
+    assert.deepEqual(empty.problems, []);
+});
+
 /* ---------- Форматирование и экспорт ---------- */
 
 test('otif: вспомогательные функции дат и процентов', () => {
@@ -734,14 +807,24 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.ok(dailyCode.includes('day.employeeOtifPct'));
     assert.equal(dailyCode.includes("label: 'OnTime заказов'"), false);
     assert.ok(serviceHtml.includes('id="zoneHeatmap"'));
-    assert.ok(serviceHtml.includes('Тепловая карта OTIF по зонам сборки'));
+    assert.ok(serviceHtml.includes('OTIF по зонам сборки'));
     assert.ok(serviceHtml.includes('function otifBuildZoneHeatmap'));
     assert.ok(serviceHtml.includes('function otifRenderZoneHeatmap'));
+    assert.ok(serviceHtml.includes('id="deptChart"'));
+    assert.ok(serviceHtml.includes('OTIF по отделам'));
+    assert.ok(serviceHtml.includes('function otifBuildDeptStats'));
+    assert.ok(serviceHtml.includes('function otifRenderDeptChart'));
+    assert.ok(serviceHtml.includes('id="zoneCellModal"'));
+    assert.ok(serviceHtml.includes('function otifBuildZoneCellDetail'));
+    assert.ok(serviceHtml.includes('function otifOpenZoneCell'));
+    assert.ok(serviceHtml.includes('data-heat-zone'));
+    assert.ok(serviceHtml.includes("closest('[data-heat-zone]')"));
     const activeTabCode = serviceHtml.slice(
         serviceHtml.indexOf('function otifRenderActiveTab'),
         serviceHtml.indexOf('function otifRenderAll')
     );
     assert.ok(activeTabCode.includes('otifRenderZoneHeatmap'));
+    assert.ok(activeTabCode.includes('otifRenderDeptChart'));
     assert.ok(serviceHtml.includes("const displayName = cleanValue(employee.name) || otifEmployeeName(employee);"));
     assert.equal(serviceHtml.includes('Неполные'), false);
     assert.ok(serviceHtml.includes('Частичные заказы'));
