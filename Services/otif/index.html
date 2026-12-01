@@ -863,6 +863,159 @@
             line-height: 1.5;
         }
 
+        /* --- Тепловая карта зон --- */
+        .zone-heatmap-card {
+            background: #fff;
+            border: 1px solid #E5E7EB;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, .06);
+            padding: 16px 18px 14px;
+            margin-bottom: 20px;
+        }
+
+        .zone-heatmap-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .zone-heatmap-title {
+            color: #2d3748;
+            font-size: 1.02em;
+            font-weight: 700;
+        }
+
+        .zone-heatmap-sub {
+            color: #6B7280;
+            font-size: .78em;
+            line-height: 1.4;
+            margin-top: 3px;
+        }
+
+        .zone-heatmap-legend {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            color: #6B7280;
+            font-size: .7em;
+            line-height: 1.3;
+        }
+
+        .zone-heatmap-legend .legend-label {
+            color: #4B5563;
+            font-weight: 700;
+        }
+
+        .zone-heatmap-legend .legend-chip {
+            width: 13px;
+            height: 13px;
+            border: 1px solid rgba(0, 0, 0, .06);
+            border-radius: 3px;
+            display: inline-block;
+        }
+
+        .zone-heatmap-scroll {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 3px;
+            border: 1px solid #F3F4F6;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        table.zone-heatmap {
+            width: 100%;
+            min-width: 1020px;
+            border-collapse: separate;
+            border-spacing: 3px;
+            font-size: .7em;
+            margin: 0;
+        }
+
+        table.zone-heatmap th {
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            color: #fff;
+            padding: 6px 4px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        table.zone-heatmap th.zone-row-head {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            min-width: 116px;
+            max-width: 150px;
+            padding: 6px 9px;
+            text-align: left;
+            background: #F9FAFB;
+            color: #1F2937;
+            border: 1px solid #E5E7EB;
+        }
+
+        table.zone-heatmap thead th.zone-row-head {
+            background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        table.zone-heatmap th.zone-row-head b {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 1.05em;
+        }
+
+        table.zone-heatmap th.zone-row-head span {
+            display: block;
+            margin-top: 1px;
+            color: #6B7280;
+            font-size: .82em;
+            font-weight: 500;
+        }
+
+        table.zone-heatmap th.zone-total-head {
+            border-left: 2px solid rgba(255, 255, 255, .25);
+        }
+
+        table.zone-heatmap td {
+            padding: 7px 3px;
+            border-radius: 4px;
+            text-align: center;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        table.zone-heatmap td.zone-total-cell {
+            border-left: 2px solid #E5E7EB;
+            font-weight: 800;
+        }
+
+        table.zone-heatmap tr.zone-total-row th,
+        table.zone-heatmap tr.zone-total-row td {
+            border-top: 2px solid #E5E7EB;
+        }
+
+        table.zone-heatmap tr.zone-total-row th.zone-row-head {
+            background: #FFFBEB;
+            color: #92400E;
+            border-color: #FDE68A;
+        }
+
+        .heat-tone-empty { background: #F3F4F6; color: #9CA3AF; }
+        .heat-tone-bad { background: #FCA5A5; color: #7F1D1D; }
+        .heat-tone-warn { background: #FDBA74; color: #7C2D12; }
+        .heat-tone-mid { background: #FDE68A; color: #78350F; }
+        .heat-tone-good { background: #BBF7D0; color: #14532D; }
+        .heat-tone-best { background: #6EE7B7; color: #064E3B; }
+
         /* --- Таблицы --- */
         .table-toolbar {
             display: flex;
@@ -1267,6 +1420,9 @@
             .top-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .modal-grid { grid-template-columns: 1fr; }
             .info-cards { grid-template-columns: 1fr; }
+            .zone-heatmap-head { align-items: flex-start; }
+            .zone-heatmap-card { padding: 14px; }
+            table.zone-heatmap { font-size: .66em; }
         }
 
         @media (max-width: 720px) {
@@ -1519,6 +1675,25 @@
             </section>
 
             <section class="otif-panel" id="panel-dynamics" role="tabpanel">
+                <div class="zone-heatmap-card">
+                    <div class="zone-heatmap-head">
+                        <div>
+                            <div class="zone-heatmap-title">🗺️ Тепловая карта OTIF по зонам сборки</div>
+                            <div class="zone-heatmap-sub">Доля строк, где одновременно OnTime = 1 и InFull = 1, по зонам и дням завершения. Ориентир 98% — справочно.</div>
+                        </div>
+                        <div class="zone-heatmap-legend" aria-label="Шкала OTIF по зонам">
+                            <span class="legend-label">OTIF:</span>
+                            <span class="legend-chip heat-tone-bad"></span><span>&lt; 90%</span>
+                            <span class="legend-chip heat-tone-warn"></span><span>90–95%</span>
+                            <span class="legend-chip heat-tone-mid"></span><span>95–98%</span>
+                            <span class="legend-chip heat-tone-good"></span><span>98–99,5%</span>
+                            <span class="legend-chip heat-tone-best"></span><span>≥ 99,5%</span>
+                            <span class="legend-chip heat-tone-empty"></span><span>нет строк</span>
+                        </div>
+                    </div>
+                    <div class="zone-heatmap-scroll" id="zoneHeatmap"></div>
+                </div>
+
                 <div class="otif-charts">
                     <div class="chart-container otif-chart">
                         <div class="chart-title">⚠️ Причины не-OTIF по дням</div>
@@ -1596,7 +1771,7 @@
                     <div class="info-card">
                         <div class="info-card-icon">👥</div>
                         <h5>OTIF сотрудника</h5>
-                        <p>Доля собственных строк сотрудника с признаком OTIF = 1. Это метрика его строк, а не OTIF заказов.</p>
+                        <p>Доля собственных строк сотрудника, где одновременно OnTime = 1 и InFull = 1. Это метрика его строк, а не OTIF заказов.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">📦</div>
@@ -2031,6 +2206,17 @@
         }
 
         /**
+         * Успех строки для OTIF сотрудника: одновременно OnTime = 1 и InFull = 1.
+         * Колонка OTIF из файла не используется как источник истины.
+         * @param {Object} record - Строка отчёта.
+         * @returns {boolean} true, если строка успешна.
+         */
+        function otifLineSuccess(record) {
+            if (!record) return false;
+            return otifFlag(record.onTime) === 1 && otifFlag(record.inFull) === 1;
+        }
+
+        /**
          * Опоздание строки в минутах: фактическое завершение минус плановое.
          * Отрицательная разница (сделали раньше) считается нулём.
          * @param {number} actualEnd - Фактическое завершение, мс.
@@ -2070,7 +2256,8 @@
 
         /**
          * Проверяет и нормализует признаки строки.
-         * Если InFull = 0, то OnTime = 0, а OTIF не может быть выполнен.
+         * OTIF строки выводится из OnTime и InFull, а не из одноимённой колонки файла:
+         * если InFull = 0, то OnTime = 0, а OTIF не может быть выполнен.
          * @param {Object} record - Строка отчёта.
          * @returns {Object} Та же строка с согласованными признаками.
          */
@@ -2079,11 +2266,9 @@
             const inFull = otifFlag(record.inFull);
             let onTime = otifFlag(record.onTime);
             if (inFull === 0) onTime = 0;
-            let otif = otifFlag(record.otif);
-            if (onTime === 0 || inFull === 0) otif = 0;
             record.onTime = onTime;
             record.inFull = inFull;
-            record.otif = otif;
+            record.otif = onTime === 1 && inFull === 1 ? 1 : 0;
             return record;
         }
 
@@ -2266,7 +2451,8 @@
                     order.delayLines++;
                     if (lineDelay > order.delayMin) order.delayMin = lineDelay;
                 }
-                if (line.otif === 1) order.otifLines++; else order.otif = false;
+                const lineOtif = otifLineSuccess(line) ? 1 : 0;
+                if (lineOtif) order.otifLines++; else order.otif = false;
                 if (line.onTime === 1) order.onTimeLines++; else order.onTime = false;
                 if (line.inFull === 1) order.inFullLines++; else order.inFull = false;
                 if (!order.store && line.store) order.store = line.store;
@@ -2327,7 +2513,7 @@
                     emp.lateLines++;
                     emp.delayMinTotal += lineDelay;
                 }
-                if (line.otif === 1) emp.otifLines++;
+                if (lineOtif) emp.otifLines++;
                 if (line.onTime === 1) emp.onTimeLines++;
                 if (line.inFull === 1) emp.inFullLines++;
             }
@@ -2735,7 +2921,7 @@
                 day.otifPct = otifPct(day.otif, day.orders);
                 day.onTimePct = otifPct(day.onTime, day.orders);
                 day.inFullPct = otifPct(day.inFull, day.orders);
-                // OTIF сотрудника по дням: доля собственных строк сотрудников с OTIF = 1.
+                // OTIF сотрудника по дням: доля строк, где OnTime = 1 и InFull = 1.
                 day.employeeOtifPct = otifPct(day.otifLines, day.lines);
                 day.avgDelayMin = day.delayOrders ? day.delayMinTotal / day.delayOrders : 0;
                 result.push(day);
@@ -2743,6 +2929,106 @@
                 guard++;
             }
             return result;
+        }
+
+        /**
+         * Цветовой порог тепловой карты зон.
+         * @param {number|null} value - OTIF, %.
+         * @returns {'empty'|'bad'|'warn'|'mid'|'good'|'best'} Тон ячейки.
+         */
+        function otifHeatTone(value) {
+            if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'empty';
+            const pct = Number(value);
+            if (pct < 90) return 'bad';
+            if (pct < 95) return 'warn';
+            if (pct < OTIF_TARGET) return 'mid';
+            if (pct < 99.5) return 'good';
+            return 'best';
+        }
+
+        /**
+         * Собирает матрицу OTIF по зонам сборки и дням завершения строк.
+         * Успех строки определяется через otifLineSuccess (OnTime = 1 и InFull = 1).
+         * @param {Array} records - Строки отчёта.
+         * @param {Array} orders - Заказы текущего среза.
+         * @returns {{zones: Array, days: Array, dayTotals: Array, totals: Object}} Данные тепловой карты.
+         */
+        function otifBuildZoneHeatmap(records, orders) {
+            const orderMap = new Map((orders || []).map(order => [String(order.id), order]));
+            const zoneMap = new Map();
+            const daySet = new Set();
+
+            for (const record of records || []) {
+                if (!record) continue;
+                const order = orderMap.get(String(record.order || ''));
+                if (!order) continue;
+                const dateKey = (Number.isFinite(record.completedAt) ? otifDateKey(record.completedAt) : '') ||
+                    order.dateKey || '';
+                if (!dateKey) continue;
+                const zone = cleanValue(record.zone) || 'Без зоны';
+                let zoneItem = zoneMap.get(zone);
+                if (!zoneItem) {
+                    zoneItem = { zone, lines: 0, otifLines: 0, qty: 0, days: new Map() };
+                    zoneMap.set(zone, zoneItem);
+                }
+                let dayItem = zoneItem.days.get(dateKey);
+                if (!dayItem) {
+                    dayItem = { dateKey, lines: 0, otifLines: 0, qty: 0 };
+                    zoneItem.days.set(dateKey, dayItem);
+                }
+                const success = otifLineSuccess(record);
+                const qty = Number(record.qty) || 0;
+                zoneItem.lines++;
+                zoneItem.qty += qty;
+                dayItem.lines++;
+                dayItem.qty += qty;
+                if (success) {
+                    zoneItem.otifLines++;
+                    dayItem.otifLines++;
+                }
+                daySet.add(dateKey);
+            }
+
+            const days = [...daySet].sort().map(dateKey => ({
+                dateKey,
+                label: otifFormatShortDate(dateKey),
+                labelFull: otifFormatDateKey(dateKey)
+            }));
+
+            const zones = [...zoneMap.values()];
+            for (const zone of zones) zone.otifPct = otifPct(zone.otifLines, zone.lines);
+            zones.sort((a, b) => b.lines - a.lines || a.zone.localeCompare(b.zone, 'ru'));
+
+            const dayTotals = days.map(day => {
+                let lines = 0;
+                let otifLines = 0;
+                let qty = 0;
+                for (const zone of zones) {
+                    const cell = zone.days.get(day.dateKey);
+                    if (!cell) continue;
+                    lines += cell.lines;
+                    otifLines += cell.otifLines;
+                    qty += cell.qty;
+                }
+                return {
+                    ...day,
+                    lines,
+                    otifLines,
+                    qty,
+                    otifPct: otifPct(otifLines, lines)
+                };
+            });
+
+            const totals = {
+                lines: zones.reduce((sum, zone) => sum + zone.lines, 0),
+                otifLines: zones.reduce((sum, zone) => sum + zone.otifLines, 0),
+                qty: zones.reduce((sum, zone) => sum + zone.qty, 0),
+                zoneCount: zones.length,
+                dayCount: days.length
+            };
+            totals.otifPct = otifPct(totals.otifLines, totals.lines);
+
+            return { zones, days, dayTotals, totals };
         }
 
         function otifReasonBreakdown(orders) {
@@ -3361,6 +3647,7 @@
             } else if (state.tab === 'orders') {
                 otifRenderOrderTable();
             } else if (state.tab === 'dynamics') {
+                otifRenderZoneHeatmap();
                 otifRenderDailyTable();
                 otifRenderReasonsChart();
                 otifRenderDelayChart();
@@ -3564,6 +3851,86 @@
         function otifSortDays() {
             state.daySortDir *= -1;
             otifRenderDailyTable();
+        }
+
+        /**
+         * Ячейка тепловой карты для пересечения зоны и дня.
+         * @param {Object|null} cell - Счётчики строк.
+         * @param {string} zone - Название зоны.
+         * @param {string} dateLabel - Подпись даты.
+         * @returns {string} HTML ячейки.
+         */
+        function otifZoneHeatCell(cell, zone, dateLabel) {
+            if (!cell || !cell.lines) {
+                const emptyTitle = `${zone} · ${dateLabel}: нет строк`;
+                return `<td class="heat-tone-empty" title="${escapeHtml(emptyTitle)}">—</td>`;
+            }
+            const pct = otifPct(cell.otifLines, cell.lines);
+            const tone = otifHeatTone(pct);
+            const title = `${zone} · ${dateLabel}: ${otifFmtPct(pct)} · OTIF ${otifFmtNumber(cell.otifLines)} / ${otifFmtNumber(cell.lines)}`;
+            return `<td class="heat-tone-${tone}" title="${escapeHtml(title)}">${otifFmtPct(pct)}</td>`;
+        }
+
+        function otifZoneTotalCell(lines, otifLines, label) {
+            const pct = otifPct(otifLines, lines);
+            const tone = otifHeatTone(pct);
+            const title = `${label}: ${otifFmtPct(pct)} · OTIF ${otifFmtNumber(otifLines)} / ${otifFmtNumber(lines)}`;
+            return `<td class="zone-total-cell heat-tone-${tone}" title="${escapeHtml(title)}">${otifFmtPct(pct)}</td>`;
+        }
+
+        function otifRenderZoneHeatmap() {
+            const el = document.getElementById('zoneHeatmap');
+            if (!el) return;
+            const data = otifBuildZoneHeatmap(state.records, state.filteredOrders);
+            if (!data.zones.length || !data.days.length) {
+                el.innerHTML = `<div class="empty-state">
+                    <div class="empty-icon">🗺️</div>
+                    <b>Нет данных по зонам сборки</b>
+                    <div>Измените фильтры или загрузите отчёт с заполненной колонкой «Зона склада».</div>
+                </div>`;
+                return;
+            }
+
+            const head = [
+                '<th class="zone-row-head" scope="col">Зона</th>',
+                ...data.days.map(day =>
+                    `<th scope="col" title="${escapeHtml(day.labelFull)}">${escapeHtml(day.label)}</th>`
+                ),
+                '<th class="zone-total-head" scope="col" title="OTIF за выбранный период">Итого</th>'
+            ].join('');
+
+            const rows = data.zones.map(zone => {
+                const cells = data.days.map(day =>
+                    otifZoneHeatCell(zone.days.get(day.dateKey), zone.zone, day.labelFull)
+                ).join('');
+                const linesLabel = otifPlural(zone.lines, 'строка', 'строки', 'строк');
+                return `<tr>
+                    <th class="zone-row-head" scope="row" title="${escapeHtml(zone.zone)}">
+                        <b>${escapeHtml(zone.zone)}</b>
+                        <span>${otifFmtNumber(zone.lines)} ${linesLabel}</span>
+                    </th>
+                    ${cells}
+                    ${otifZoneTotalCell(zone.lines, zone.otifLines, `${zone.zone} · итого`)}
+                </tr>`;
+            }).join('');
+
+            const totalCells = data.dayTotals.map(day =>
+                otifZoneHeatCell(day, 'Все зоны', day.labelFull)
+            ).join('');
+            const totalLinesLabel = otifPlural(data.totals.lines, 'строка', 'строки', 'строк');
+            const totalRow = `<tr class="zone-total-row">
+                <th class="zone-row-head" scope="row">
+                    <b>Все зоны</b>
+                    <span>${otifFmtNumber(data.totals.lines)} ${totalLinesLabel}</span>
+                </th>
+                ${totalCells}
+                ${otifZoneTotalCell(data.totals.lines, data.totals.otifLines, 'Все зоны · итого')}
+            </tr>`;
+
+            el.innerHTML = `<table class="zone-heatmap" aria-label="OTIF по зонам сборки и дням">
+                <thead><tr>${head}</tr></thead>
+                <tbody>${rows}${totalRow}</tbody>
+            </table>`;
         }
 
         function otifRenderDailyTable() {
@@ -4257,7 +4624,7 @@
                     map.set(key, day);
                 }
                 day.lines++;
-                if (record.otif === 1) day.otifLines++;
+                if (otifLineSuccess(record)) day.otifLines++;
                 const delay = Number.isFinite(Number(record.delayMin))
                     ? Number(record.delayMin)
                     : otifDelayMinutes(record.completedAt, record.planEnd);
@@ -4445,7 +4812,7 @@
                 }
                 item.lines++;
                 item.qty += Number(record.qty) || 0;
-                if (record.otif === 1) item.otifLines++;
+                if (otifLineSuccess(record)) item.otifLines++;
             }
             const list = [...map.values()].sort((a, b) => b.lines - a.lines || a.zone.localeCompare(b.zone, 'ru'));
             const rows = list.slice(0, 10).map(item => `
@@ -4792,7 +5159,7 @@
             const orderSearch = document.getElementById('orderSearch');
             if (empSearch) empSearch.value = '';
             if (orderSearch) orderSearch.value = '';
-            ['employeeBody', 'orderBody', 'dailyBody'].forEach(id => {
+            ['employeeBody', 'orderBody', 'dailyBody', 'zoneHeatmap'].forEach(id => {
                 const body = document.getElementById(id);
                 if (body) body.innerHTML = '';
             });

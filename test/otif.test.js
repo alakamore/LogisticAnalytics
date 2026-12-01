@@ -56,12 +56,14 @@ const factory = new Function(
         OTIF_TABS, OTIF_TARGET, OTIF_REASON_LABELS,
         OTIF_WAREHOUSE_UNIT,
         otifFindHeaderRow, otifValidateHeaders, otifParseRows, otifFlag,
+        otifLineSuccess, otifNormalizeRecordFlags,
         otifDateKey, otifAddDays, otifDayDiff, otifPeriodBounds,
         otifPeriodKeyAt, otifPeriodIndexAt, otifFormatDateKey, otifFormatShortDate,
         otifBuildAggregates, otifAggEmployees, otifComputeTotals,
         otifPriorityEmployees, OTIF_PRIORITY_MIN_ORDERS,
         otifFilterOrders, otifSearchOrders, otifSearchEmployees,
         otifBuildDaySeries, otifReasonBreakdown, otifTypeStats,
+        otifBuildZoneHeatmap, otifHeatTone,
         otifFilterOptions, otifSortList, otifPct, otifFmtPct, otifPeriodLabel,
         otifBuildEmployeeExportRows, otifBuildOrderExportRows, otifBuildDayExportRows,
         otifRateTone, otifEmployeeName, otifFmtNumber, otifPlural, state,
@@ -211,6 +213,26 @@ test('otif: InFull = 0 всегда обнуляет OnTime и OTIF', () => {
     for (const employee of employees) {
         assert.ok(employee.onTimeLines <= employee.inFullLines, `сотрудник ${employee.ldap}`);
         assert.ok(employee.otifLines <= employee.onTimeLines, `сотрудник ${employee.ldap}`);
+    }
+});
+
+test('otif: OTIF сотрудника считается по OnTime = 1 и InFull = 1', () => {
+    assert.equal(api.otifLineSuccess({ onTime: 1, inFull: 1 }), true);
+    assert.equal(api.otifLineSuccess({ onTime: 1, inFull: 0 }), false);
+    assert.equal(api.otifLineSuccess({ onTime: 0, inFull: 1 }), false);
+
+    const fixed = api.otifNormalizeRecordFlags({ onTime: 1, inFull: 1, otif: 0 });
+    assert.equal(fixed.otif, 1);
+    const broken = api.otifNormalizeRecordFlags({ onTime: 1, inFull: 0, otif: 1 });
+    assert.equal(broken.onTime, 0);
+    assert.equal(broken.otif, 0);
+
+    for (const employee of employees) {
+        const own = parsed.records.filter(record => record.ldap === employee.ldap);
+        const expected = own.filter(record => record.onTime === 1 && record.inFull === 1).length;
+        assert.equal(employee.lines, own.length, `строки сотрудника ${employee.ldap}`);
+        assert.equal(employee.otifLines, expected, `OTIF строк сотрудника ${employee.ldap}`);
+        assert.equal(employee.otifLinePct, api.otifPct(expected, own.length));
     }
 });
 
@@ -383,6 +405,53 @@ test('otif: дневные проценты не выходят за грани�
             assert.ok(value >= 0 && value <= 100);
         }
     }
+});
+
+test('otif: тепловая карта зон собирает OTIF по зонам и дням', () => {
+    const heat = api.otifBuildZoneHeatmap(parsed.records, orders);
+    assert.equal(heat.days.length, 18);
+    assert.equal(heat.zones.length, 5);
+    assert.deepEqual(heat.zones.map(zone => zone.zone), ['RM', 'U', 'EM', 'Y', 'P']);
+    assert.equal(heat.totals.lines, 5907);
+    assert.equal(heat.totals.otifLines, 5819);
+
+    const rm = heat.zones.find(zone => zone.zone === 'RM');
+    assert.equal(rm.lines, 3161);
+    assert.equal(rm.otifLines, 3143);
+    assert.equal(rm.otifPct, api.otifPct(rm.otifLines, rm.lines));
+    const rmNov1 = rm.days.get('2026-11-01');
+    assert.equal(rmNov1.lines, 143);
+    assert.equal(rmNov1.otifLines, 142);
+    assert.ok(rmNov1.qty > 0);
+
+    const em = heat.zones.find(zone => zone.zone === 'EM');
+    assert.ok(em.otifPct < api.OTIF_TARGET);
+    const emNov8 = em.days.get('2026-11-08');
+    assert.equal(emNov8.lines, 64);
+    assert.equal(emNov8.otifLines, 56);
+
+    assert.equal(heat.dayTotals.length, 18);
+    assert.equal(heat.dayTotals.reduce((sum, day) => sum + day.lines, 0), 5907);
+    assert.equal(heat.dayTotals.reduce((sum, day) => sum + day.otifLines, 0), 5819);
+    assert.equal(heat.dayTotals[0].dateKey, '2026-11-01');
+    assert.equal(heat.dayTotals[0].label, '01.11');
+
+    assert.equal(api.otifHeatTone(89.9), 'bad');
+    assert.equal(api.otifHeatTone(94.2), 'warn');
+    assert.equal(api.otifHeatTone(97.9), 'mid');
+    assert.equal(api.otifHeatTone(98), 'good');
+    assert.equal(api.otifHeatTone(99.5), 'best');
+    assert.equal(api.otifHeatTone(null), 'empty');
+});
+
+test('otif: пустые строки не создают зоны и дни тепловой карты', () => {
+    const heat = api.otifBuildZoneHeatmap([], orders);
+    assert.deepEqual(heat.zones, []);
+    assert.deepEqual(heat.days, []);
+    assert.deepEqual(heat.dayTotals, []);
+    assert.equal(heat.totals.lines, 0);
+    assert.equal(heat.totals.otifLines, 0);
+    assert.equal(heat.totals.otifPct, null);
 });
 
 /* ---------- Форматирование и экспорт ---------- */
@@ -664,6 +733,15 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.ok(dailyCode.includes("label: 'OTIF сотрудника'"));
     assert.ok(dailyCode.includes('day.employeeOtifPct'));
     assert.equal(dailyCode.includes("label: 'OnTime заказов'"), false);
+    assert.ok(serviceHtml.includes('id="zoneHeatmap"'));
+    assert.ok(serviceHtml.includes('Тепловая карта OTIF по зонам сборки'));
+    assert.ok(serviceHtml.includes('function otifBuildZoneHeatmap'));
+    assert.ok(serviceHtml.includes('function otifRenderZoneHeatmap'));
+    const activeTabCode = serviceHtml.slice(
+        serviceHtml.indexOf('function otifRenderActiveTab'),
+        serviceHtml.indexOf('function otifRenderAll')
+    );
+    assert.ok(activeTabCode.includes('otifRenderZoneHeatmap'));
     assert.ok(serviceHtml.includes("const displayName = cleanValue(employee.name) || otifEmployeeName(employee);"));
     assert.equal(serviceHtml.includes('Неполные'), false);
     assert.ok(serviceHtml.includes('Частичные заказы'));
