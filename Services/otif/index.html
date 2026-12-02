@@ -228,21 +228,6 @@
             box-shadow: 0 12px 26px rgba(120, 53, 15, .18);
         }
 
-        .otif-filters .filter-group {
-            flex: 1 1 150px;
-            min-width: 140px;
-        }
-
-        .otif-filters .filter-group.filter-actions {
-            flex: 0 0 auto;
-            min-width: 0;
-        }
-
-        .otif-filters .filters-right {
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
         .day-link {
             border: 0;
             background: none;
@@ -261,24 +246,6 @@
             outline: 2px solid #F59E0B;
             outline-offset: 2px;
             border-radius: 3px;
-        }
-
-        .otif-filters .filter-group input,
-        .otif-filters .filter-group select {
-            border-color: #FCD34D;
-        }
-
-        .otif-filters .filter-group input:focus,
-        .otif-filters .filter-group select:focus {
-            border-color: #D97706;
-            box-shadow: 0 0 0 3px rgba(217, 119, 6, .15);
-        }
-
-        .filter-hint {
-            width: 100%;
-            color: #92400E;
-            font-size: .76em;
-            margin-top: 2px;
         }
 
         /* --- Период: гистограмма, пресеты и ползунок (как в анализе коррекций) --- */
@@ -496,9 +463,13 @@
             cursor: default;
         }
 
-        #kpiGrid {
+        #kpiSummary {
             gap: 12px;
             margin-bottom: 18px;
+        }
+
+        .summary-kpi-grid {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
         }
 
         .kpi-card:hover {
@@ -629,6 +600,11 @@
 
         .priority-sub {
             font-size: .78em;
+            color: #6B7280;
+        }
+
+        .priority-note {
+            font-size: .76em;
             color: #6B7280;
         }
 
@@ -822,6 +798,10 @@
             margin-bottom: 25px;
         }
 
+        .otif-charts-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
         .otif-chart {
             height: 370px;
             border-color: #E5E7EB;
@@ -866,6 +846,99 @@
         .otif-charts .otif-chart-wide {
             grid-column: 1 / -1;
             height: 330px;
+        }
+
+        /* Графики-борд: две строки под топ-10, вне вкладок. */
+        .charts-board {
+            display: grid;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .charts-row {
+            display: grid;
+            gap: 20px;
+        }
+
+        .charts-row-heat {
+            grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+        }
+
+        .charts-row-triple {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .charts-board .zone-heatmap-card {
+            margin-bottom: 0;
+            height: 100%;
+        }
+
+        .charts-board .otif-chart {
+            margin-bottom: 0;
+        }
+
+        .charts-row-heat .otif-chart-heat {
+            height: 100%;
+            min-height: 370px;
+        }
+
+        .charts-board .type-purpose-heatmap-card {
+            margin-bottom: 0;
+            height: 100%;
+            min-height: 320px;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 14px 12px;
+        }
+
+        .type-purpose-heatmap-card .zone-heatmap-head {
+            margin-bottom: 8px;
+        }
+
+        .type-purpose-heatmap-card .zone-heatmap-title {
+            font-size: .9em;
+        }
+
+        .type-purpose-heatmap-card .zone-heatmap-sub {
+            font-size: .72em;
+        }
+
+        .type-purpose-heatmap-card .zone-heatmap-legend {
+            font-size: .64em;
+            gap: 4px;
+        }
+
+        .type-purpose-heatmap-card .zone-heatmap-legend .legend-chip {
+            width: 11px;
+            height: 11px;
+        }
+
+        .type-purpose-heatmap-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        table.zone-heatmap.type-purpose-heatmap {
+            min-width: 0;
+            border-spacing: 2px;
+            font-size: .66em;
+        }
+
+        table.zone-heatmap.type-purpose-heatmap th {
+            padding: 5px 3px;
+            white-space: normal;
+            line-height: 1.15;
+        }
+
+        table.zone-heatmap.type-purpose-heatmap th.zone-row-head {
+            min-width: 92px;
+            max-width: 120px;
+            padding: 5px 6px;
+        }
+
+        table.zone-heatmap.type-purpose-heatmap td {
+            padding: 5px 2px;
         }
 
         /* --- Тепловая карта зон --- */
@@ -1391,6 +1464,9 @@
         .mini-table td { padding: 8px 10px; }
         .mini-table tbody tr { cursor: default; }
         .mini-table tbody tr.clickable { cursor: pointer; }
+        .mini-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+        .mini-table th.sortable:hover { background: linear-gradient(135deg, #556274 0%, #374151 100%); }
+        .mini-table th .sort-indicator { margin-left: 4px; opacity: .7; }
 
         .line-flags {
             display: inline-flex;
@@ -1421,19 +1497,29 @@
         @media (max-width: 1500px) {
             .otif-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .otif-charts .otif-chart:last-child { grid-column: 1 / -1; }
+            .otif-charts-2 .otif-chart:last-child { grid-column: auto; }
             .top-cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         }
 
         @media (max-width: 1180px) {
             .otif-chart { height: 350px; }
             .top-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .summary-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .charts-row-heat { grid-template-columns: 1fr; }
+            .charts-row-triple { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .charts-row-triple .otif-chart:last-child { grid-column: 1 / -1; }
+            .charts-row-heat .otif-chart-heat { height: 350px; min-height: 0; }
             .scope-file { max-width: 100%; }
         }
 
         @media (max-width: 860px) {
             .otif-charts { grid-template-columns: 1fr; }
+            .summary-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .otif-charts-2 { grid-template-columns: 1fr; }
             .otif-charts .otif-chart:last-child { grid-column: auto; }
             .otif-charts .otif-chart-wide { grid-column: auto; }
+            .charts-row-triple { grid-template-columns: 1fr; }
+            .charts-row-triple .otif-chart:last-child { grid-column: auto; }
             .top-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .modal-grid { grid-template-columns: 1fr; }
             .info-cards { grid-template-columns: 1fr; }
@@ -1459,7 +1545,6 @@
             .priority-panel { padding: 16px; }
             .priority-header { align-items: stretch; }
             .top-cards-grid { grid-template-columns: 1fr; }
-            .otif-filters .filter-group { flex-basis: calc(50% - 6px); }
             .period-top { align-items: flex-start; }
             .period-actions { width: 100%; }
             .period-hist-labels span:nth-child(even) { visibility: hidden; }
@@ -1474,9 +1559,6 @@
         }
 
         @media (max-width: 460px) {
-            .otif-filters .filter-group { flex-basis: 100%; }
-            .filters-right { width: 100%; }
-            .filters-right .btn { width: 100%; }
             .header-left h1 { font-size: 1.15em; }
             .kpi-card .stat-value { font-size: 1.5em; }
         }
@@ -1516,7 +1598,7 @@
         </div>
 
         <div class="dashboard" id="dashboard">
-            <div class="filters-section otif-filters" id="filtersPanel">
+            <div class="filters-section otif-filters period-panel" id="periodPanel">
                 <div class="period-filter" id="periodFilter">
                     <div class="period-top">
                         <div class="period-title">
@@ -1541,10 +1623,10 @@
                         <div class="period-track-wrap">
                             <div class="period-track"><span class="period-fill" id="periodFill"></span></div>
                             <input type="range" id="fRangeFrom" min="0" max="0" value="0" step="1"
-                                oninput="otifOnPeriodInput('from')" onchange="otifApplyFilters()"
+                                oninput="otifOnPeriodInput('from')" onchange="otifApplyPeriod()"
                                 aria-label="Начало периода">
                             <input type="range" id="fRangeTo" min="0" max="0" value="0" step="1"
-                                oninput="otifOnPeriodInput('to')" onchange="otifApplyFilters()"
+                                oninput="otifOnPeriodInput('to')" onchange="otifApplyPeriod()"
                                 aria-label="Конец периода">
                         </div>
                         <div class="period-ends">
@@ -1553,60 +1635,75 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="filters-left">
-                    <div class="filter-group">
-                        <label for="fStore">🏬 Магазин</label>
-                        <select id="fStore" onchange="otifApplyFilters()"><option value="">Все магазины</option></select>
-                    </div>
-                    <div class="filter-group">
-                        <label for="fType">🏷️ Тип заказа</label>
-                        <select id="fType" onchange="otifApplyFilters()"><option value="">Все типы</option></select>
-                    </div>
-                    <div class="filter-group">
-                        <label for="fResult">🎯 Результат</label>
-                        <select id="fResult" onchange="otifApplyFilters()">
-                            <option value="">Все результаты</option>
-                            <option value="otif">OTIF</option>
-                            <option value="problem">Все проблемные</option>
-                            <option value="late">Только опоздание</option>
-                            <option value="incomplete">Только частичный</option>
-                            <option value="both">Опоздание + частичный</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="filters-right">
-                    <button type="button" class="btn btn-reset" onclick="otifResetFilters()"
-                        title="Сбросить период и все фильтры">↺ Сбросить</button>
-                </div>
             </div>
 
-
-            <div class="stats-grid" id="kpiGrid"></div>
+            <div class="stats-grid summary-kpi-grid" id="kpiSummary"></div>
 
             <div class="priority-section">
                 <div class="priority-panel">
                     <div class="priority-header">
                         <div class="priority-heading">
                             <span class="priority-title">🔥 Топ-10 сотрудников для внимания</span>
+                            <span class="priority-note">За выбранный период</span>
                         </div>
                     </div>
                     <div class="top-cards-grid" id="priorityCards"></div>
                 </div>
             </div>
 
-            <div class="otif-charts">
-                <div class="chart-container otif-chart">
-                    <div class="chart-title">🎯 Структура результатов заказов</div>
-                    <div class="otif-chart-body"><canvas id="ordersResultChart"></canvas></div>
+            <div class="charts-board">
+                <div class="charts-row charts-row-heat">
+                    <div class="zone-heatmap-card">
+                        <div class="zone-heatmap-head">
+                            <div>
+                                <div class="zone-heatmap-title">🗺️ OTIF по зонам сборки</div>
+                            </div>
+                            <div class="zone-heatmap-legend" aria-label="Шкала OTIF по зонам">
+                                <span class="legend-label">OTIF:</span>
+                                <span class="legend-chip heat-tone-bad"></span><span>&lt; 90%</span>
+                                <span class="legend-chip heat-tone-warn"></span><span>90–95%</span>
+                                <span class="legend-chip heat-tone-mid"></span><span>95–98%</span>
+                                <span class="legend-chip heat-tone-good"></span><span>98–99,5%</span>
+                                <span class="legend-chip heat-tone-best"></span><span>≥ 99,5%</span>
+                                <span class="legend-chip heat-tone-empty"></span><span>нет строк</span>
+                            </div>
+                        </div>
+                        <div class="zone-heatmap-scroll" id="zoneHeatmap"></div>
+                    </div>
+
+                    <div class="chart-container otif-chart otif-chart-heat">
+                        <div class="chart-title">⚠️ Причины не-OTIF</div>
+                        <div class="otif-chart-body"><canvas id="reasonsChart"></canvas></div>
+                    </div>
                 </div>
-                <div class="chart-container otif-chart">
-                    <div class="chart-title">🏷️ OTIF по типам заказов</div>
-                    <div class="otif-chart-body"><canvas id="ordersTypeChart"></canvas></div>
-                </div>
-                <div class="chart-container otif-chart">
-                    <div class="chart-title">📈 Заказы и OTIF по дням</div>
-                    <div class="otif-chart-body"><canvas id="dailyChart"></canvas></div>
+
+                <div class="charts-row charts-row-triple">
+                    <div class="chart-container otif-chart">
+                        <div class="chart-title">🎯 Назначение отзыва по не-OTIF признаку</div>
+                        <div class="otif-chart-body"><canvas id="purposeChart"></canvas></div>
+                    </div>
+                    <div class="zone-heatmap-card type-purpose-heatmap-card">
+                        <div class="zone-heatmap-head">
+                            <div>
+                                <div class="zone-heatmap-title">🏷️ Не-OTIF по типу и назначению заказа</div>
+                                <div class="zone-heatmap-sub">Доля не-OTIF заказов в разрезе типа и назначения</div>
+                            </div>
+                            <div class="zone-heatmap-legend" aria-label="Шкала не-OTIF">
+                                <span class="legend-label">Не-OTIF:</span>
+                                <span class="legend-chip heat-tone-best"></span><span>0%</span>
+                                <span class="legend-chip heat-tone-good"></span><span>≤1%</span>
+                                <span class="legend-chip heat-tone-mid"></span><span>≤2%</span>
+                                <span class="legend-chip heat-tone-warn"></span><span>≤5%</span>
+                                <span class="legend-chip heat-tone-bad"></span><span>&gt;5%</span>
+                                <span class="legend-chip heat-tone-empty"></span><span>нет заказов</span>
+                            </div>
+                        </div>
+                        <div class="zone-heatmap-scroll type-purpose-heatmap-scroll" id="typePurposeHeatmap"></div>
+                    </div>
+                    <div class="chart-container otif-chart">
+                        <div class="chart-title">🎯 Структура результатов заказов</div>
+                        <div class="otif-chart-body"><canvas id="ordersResultChart"></canvas></div>
+                    </div>
                 </div>
             </div>
 
@@ -1637,12 +1734,12 @@
                                 <th class="num" data-emp-sort="lines" onclick="otifSortEmployees('lines')">Строк <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="problemLines" onclick="otifSortEmployees('problemLines')"
                                     title="Собственные строки сотрудника с OTIF = 0">Не-OTIF строк <span class="sort-indicator">⬍</span></th>
-                                <th class="num" data-emp-sort="otifLinePct" onclick="otifSortEmployees('otifLinePct')"
-                                    title="Доля собственных строк сотрудника с OTIF = 1. Не равна OTIF его заказов.">OTIF сотрудника <span class="sort-indicator">⬍</span></th>
+                                <th class="num" data-emp-sort="otifAvgPct" onclick="otifSortEmployees('otifAvgPct')"
+                                    title="Среднее долей собственных строк сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Не равна OTIF его заказов.">OTIF сотрудника <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="onTimeLinePct" onclick="otifSortEmployees('onTimeLinePct')"
-                                    title="Доля собственных строк сотрудника с OnTime = 1">OnTime строк <span class="sort-indicator">⬍</span></th>
+                                    title="Доля собственных строк сотрудника с OnTime = 1 (колонка OnTime отчёта)">OnTime строк <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="inFullLinePct" onclick="otifSortEmployees('inFullLinePct')"
-                                    title="Доля собственных строк сотрудника с InFull = 1">InFull строк <span class="sort-indicator">⬍</span></th>
+                                    title="Доля собственных строк сотрудника с InFull = 1 (колонка InFull отчёта)">InFull строк <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="avgDelayMin" onclick="otifSortEmployees('avgDelayMin')"
                                     title="Среднее опоздание собственных строк сотрудника">Ср. опоздание <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="cancelled" onclick="otifSortEmployees('cancelled')">Отменено <span class="sort-indicator">⬍</span></th>
@@ -1692,43 +1789,6 @@
             </section>
 
             <section class="otif-panel" id="panel-dynamics" role="tabpanel">
-                <div class="zone-heatmap-card">
-                    <div class="zone-heatmap-head">
-                        <div>
-                            <div class="zone-heatmap-title">🗺️ OTIF по зонам сборки</div>
-                        </div>
-                        <div class="zone-heatmap-legend" aria-label="Шкала OTIF по зонам">
-                            <span class="legend-label">OTIF:</span>
-                            <span class="legend-chip heat-tone-bad"></span><span>&lt; 90%</span>
-                            <span class="legend-chip heat-tone-warn"></span><span>90–95%</span>
-                            <span class="legend-chip heat-tone-mid"></span><span>95–98%</span>
-                            <span class="legend-chip heat-tone-good"></span><span>98–99,5%</span>
-                            <span class="legend-chip heat-tone-best"></span><span>≥ 99,5%</span>
-                            <span class="legend-chip heat-tone-empty"></span><span>нет строк</span>
-                        </div>
-                    </div>
-                    <div class="zone-heatmap-scroll" id="zoneHeatmap"></div>
-                </div>
-
-                <div class="otif-charts">
-                    <div class="chart-container otif-chart otif-chart-wide">
-                        <div class="chart-title">🏢 OTIF по отделам</div>
-                        <div class="otif-chart-body"><canvas id="deptChart"></canvas></div>
-                    </div>
-                    <div class="chart-container otif-chart">
-                        <div class="chart-title">⚠️ Причины не-OTIF по дням</div>
-                        <div class="otif-chart-body"><canvas id="reasonsChart"></canvas></div>
-                    </div>
-                    <div class="chart-container otif-chart">
-                        <div class="chart-title">⏱️ Опоздание сборок: среднее и максимум</div>
-                        <div class="otif-chart-body"><canvas id="delayChart"></canvas></div>
-                    </div>
-                    <div class="chart-container otif-chart">
-                        <div class="chart-title">🚫 Отказы и частичные сборки по дням</div>
-                        <div class="otif-chart-body"><canvas id="cancelledChart"></canvas></div>
-                    </div>
-                </div>
-
                 <div class="table-toolbar">
                     <div class="search-group">
                         <label>📅 Дневная динамика</label>
@@ -1791,12 +1851,12 @@
                     <div class="info-card">
                         <div class="info-card-icon">👥</div>
                         <h5>OTIF сотрудника</h5>
-                        <p>Доля собственных строк сотрудника, где одновременно OnTime = 1 и InFull = 1. Это метрика его строк, а не OTIF заказов.</p>
+                        <p>Среднее долей собственных строк сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Это метрика его строк, а не OTIF заказов.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">📦</div>
                         <h5>OTIF заказов</h5>
-                        <p>Показывается только на вкладке «Заказы» и в общих срезах. К сотрудникам не привязывается.</p>
+                        <p>Заказ считается OTIF, только если все его строки имеют OTIF = 1. Показывается на вкладке «Заказы» и в общих срезах; к OTIF сотрудника не прибавляется.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">⏱️</div>
@@ -1841,7 +1901,7 @@
                         <div class="mini-table" id="empModalZones"></div>
                     </div>
                     <div class="modal-section">
-                        <h4>📦 Последние заказы</h4>
+                        <h4>📦 Заказы сотрудника</h4>
                         <div class="mini-table" id="empModalOrders"></div>
                     </div>
                 </div>
@@ -1933,6 +1993,14 @@
             both: 'Опоздание + частичный'
         });
 
+        const OTIF_EMPLOYEE_OTIF_BUCKETS = Object.freeze([
+            { key: 'bad', label: '< 90%', min: 0, max: 90, color: 'rgba(220, 38, 38, .78)' },
+            { key: 'warn', label: '90–95%', min: 90, max: 95, color: 'rgba(234, 88, 12, .78)' },
+            { key: 'mid', label: '95–98%', min: 95, max: 98, color: 'rgba(217, 119, 6, .78)' },
+            { key: 'good', label: '98–99,5%', min: 98, max: 99.5, color: 'rgba(5, 150, 105, .78)' },
+            { key: 'best', label: '≥ 99,5%', min: 99.5, max: Infinity, color: 'rgba(4, 120, 87, .88)' }
+        ]);
+
         const OTIF_HEADER_ALIASES = Object.freeze({
             store: ['Магазин'],
             assembly: ['№ сборки', 'Сборка'],
@@ -1972,23 +2040,27 @@
             employees: [],
             filteredOrders: [],
             filteredEmployees: [],
+            priorityEmployees: [],
+            tableOrders: [],
+            tableEmployees: [],
+            tableDays: [],
             days: [],
             totals: null,
+            periodTotals: null,
             meta: null,
             loadedAt: null,
             tab: 'employees',
             filters: {
                 dateFrom: '',
-                dateTo: '',
-                store: '',
-                type: '',
-                result: ''
+                dateTo: ''
             },
             period: { minKey: '', maxKey: '', days: 0 },
             empSearch: '',
             orderSearch: '',
             empSort: { field: 'problemLines', dir: -1 },
             orderSort: { field: 'dateKey', dir: -1 },
+            empModalLdap: '',
+            empOrderSort: { field: 'dateKey', dir: -1 },
             daySortDir: 1,
             empPage: 1,
             orderPage: 1,
@@ -2093,6 +2165,20 @@
             const p = Number(part) || 0;
             const t = Number(total) || 0;
             return t > 0 ? (p / t) * 100 : null;
+        }
+
+        /**
+         * Среднее двух процентных значений. Используется для OTIF сотрудника:
+         * (OnTime % + InFull %) / 2.
+         * @param {number|null} first - Первый процент.
+         * @param {number|null} second - Второй процент.
+         * @returns {number|null} Среднее или null, если данных нет.
+         */
+        function otifAveragePct(first, second) {
+            if (first === null || first === undefined || second === null || second === undefined) return null;
+            const a = Number(first);
+            const b = Number(second);
+            return Number.isFinite(a) && Number.isFinite(b) ? (a + b) / 2 : null;
         }
 
         function otifFmtPct(value, digits = 1) {
@@ -2248,13 +2334,16 @@
         }
 
         /**
-         * Успех строки для OTIF сотрудника: одновременно OnTime = 1 и InFull = 1.
-         * Колонка OTIF из файла не используется как источник истины.
+         * Успех строки по колонке OTIF: OTIF = 1.
+         * OnTime и InFull остаются самостоятельными признаками отчёта.
+         * Для старых записей без колонки OTIF используется резервное правило OnTime = 1 и InFull = 1.
          * @param {Object} record - Строка отчёта.
-         * @returns {boolean} true, если строка успешна.
+         * @returns {boolean} true, если строка успешна по OTIF.
          */
         function otifLineSuccess(record) {
             if (!record) return false;
+            const hasOtif = record.otif !== undefined && record.otif !== null && record.otif !== '';
+            if (hasOtif) return otifFlag(record.otif) === 1;
             return otifFlag(record.onTime) === 1 && otifFlag(record.inFull) === 1;
         }
 
@@ -2298,19 +2387,20 @@
 
         /**
          * Проверяет и нормализует признаки строки.
-         * OTIF строки выводится из OnTime и InFull, а не из одноимённой колонки файла:
-         * если InFull = 0, то OnTime = 0, а OTIF не может быть выполнен.
+         * OTIF берётся из одноимённой колонки отчёта и не пересчитывается по OnTime/InFull.
+         * OnTime и InFull также сохраняются как самостоятельные признаки.
+         * Для старых записей без колонки OTIF он выводится из OnTime = 1 и InFull = 1.
          * @param {Object} record - Строка отчёта.
-         * @returns {Object} Та же строка с согласованными признаками.
+         * @returns {Object} Та же строка с нормализованными признаками.
          */
         function otifNormalizeRecordFlags(record) {
             if (!record) return record;
-            const inFull = otifFlag(record.inFull);
-            let onTime = otifFlag(record.onTime);
-            if (inFull === 0) onTime = 0;
-            record.onTime = onTime;
-            record.inFull = inFull;
-            record.otif = onTime === 1 && inFull === 1 ? 1 : 0;
+            record.onTime = otifFlag(record.onTime);
+            record.inFull = otifFlag(record.inFull);
+            const hasOtif = record.otif !== undefined && record.otif !== null && record.otif !== '';
+            record.otif = hasOtif
+                ? otifFlag(record.otif)
+                : (record.onTime === 1 && record.inFull === 1 ? 1 : 0);
             return record;
         }
 
@@ -2650,6 +2740,7 @@
                 employee.otifLinePct = otifPct(employee.otifLines, employee.lines);
                 employee.onTimeLinePct = otifPct(employee.onTimeLines, employee.lines);
                 employee.inFullLinePct = otifPct(employee.inFullLines, employee.lines);
+                employee.otifAvgPct = otifAveragePct(employee.onTimeLinePct, employee.inFullLinePct);
                 employee.avgDelayMin = employee.lateLines
                     ? employee.delayMinTotal / employee.lateLines
                     : 0;
@@ -2661,7 +2752,7 @@
         }
 
         /**
-         * Считает сотрудников, у которых OTIF сотрудника (его собственные строки)
+         * Считает сотрудников, у которых OTIF сотрудника (среднее OnTime и InFull)
          * ниже справочного ориентира. OTIF заказов к сотрудникам не привязывается.
          * @param {Array} employees - Сотрудники.
          * @returns {{total: number, below: number, pct: number|null}} Статистика.
@@ -2669,7 +2760,7 @@
         function otifEmployeeTargetStats(employees) {
             const list = (employees || []).filter(employee => employee && employee.lines > 0);
             const below = list.filter(employee =>
-                Number.isFinite(Number(employee.otifLinePct)) && Number(employee.otifLinePct) < OTIF_TARGET
+                Number.isFinite(Number(employee.otifAvgPct)) && Number(employee.otifAvgPct) < OTIF_TARGET
             ).length;
             return {
                 total: list.length,
@@ -2680,8 +2771,8 @@
 
         /**
          * Отбирает сотрудников для блока «Топ-10 для внимания».
-         * Сначала идут сотрудники с самым низким OTIF сотрудника (по его строкам),
-         * затем с большим числом не-OTIF строк и объёмом.
+         * Сначала идут сотрудники с самым низким OTIF сотрудника
+         * (среднее OnTime и InFull), затем с большим числом не-OTIF строк и объёмом.
          * @param {Array} employees - Сотрудники.
          * @param {number} [limit] - Сколько карточек показать.
          * @returns {Array} Отобранные сотрудники.
@@ -2691,14 +2782,14 @@
                 employee && employee.orders > 0);
             const qualified = pool.filter(employee => employee.orders >= OTIF_PRIORITY_MIN_ORDERS);
             const base = qualified.length ? qualified : pool;
-            const linePct = employee => {
-                const value = Number(employee.otifLinePct);
+            const employeeOtif = employee => {
+                const value = Number(employee.otifAvgPct);
                 return Number.isFinite(value) ? value : 101;
             };
             return base
                 .slice()
                 .sort((a, b) =>
-                    (linePct(a) - linePct(b)) ||
+                    (employeeOtif(a) - employeeOtif(b)) ||
                     (b.problemLines - a.problemLines) ||
                     (b.lines - a.lines) ||
                     a.name.localeCompare(b.name, 'ru'))
@@ -2802,7 +2893,7 @@
             return orders.filter(order => {
                 if (from && (!order.dateKey || order.dateKey < from)) return false;
                 if (to && (!order.dateKey || order.dateKey > to)) return false;
-                if (f.store && String(order.store) !== String(f.store)) return false;
+                if (f.purpose && order.purpose !== f.purpose) return false;
                 if (f.type && order.type !== f.type) return false;
                 if (result === 'otif' && !order.otif) return false;
                 if (result === 'problem' && order.otif) return false;
@@ -2851,21 +2942,6 @@
             });
         }
 
-        function otifFilterOptions(records) {
-            const stores = new Set();
-            const types = new Set();
-
-            for (const record of records) {
-                if (record.store) stores.add(String(record.store));
-                if (record.orderType) types.add(record.orderType);
-            }
-
-            return {
-                stores: [...stores].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true })),
-                types: [...types].sort((a, b) => a.localeCompare(b, 'ru'))
-            };
-        }
-
         /* ---------- Динамика ---------- */
 
         function otifBuildDaySeries(orders) {
@@ -2883,6 +2959,8 @@
                         inFull: 0,
                         lines: 0,
                         otifLines: 0,
+                        onTimeLines: 0,
+                        inFullLines: 0,
                         cancelled: 0,
                         cancelledLines: 0,
                         cancelledOrders: 0,
@@ -2907,6 +2985,8 @@
                 if (order.inFull) day.inFull++;
                 day.lines += order.lines;
                 day.otifLines += order.otifLines || 0;
+                day.onTimeLines += order.onTimeLines || 0;
+                day.inFullLines += order.inFullLines || 0;
                 day.cancelled += order.cancelled;
                 day.cancelledLines += order.cancelledLines || 0;
                 if (order.cancelledLines > 0) day.cancelledOrders++;
@@ -2942,6 +3022,8 @@
                     inFull: 0,
                     lines: 0,
                     otifLines: 0,
+                    onTimeLines: 0,
+                    inFullLines: 0,
                     cancelled: 0,
                     cancelledLines: 0,
                     cancelledOrders: 0,
@@ -2963,8 +3045,11 @@
                 day.otifPct = otifPct(day.otif, day.orders);
                 day.onTimePct = otifPct(day.onTime, day.orders);
                 day.inFullPct = otifPct(day.inFull, day.orders);
-                // OTIF сотрудника по дням: доля строк, где OnTime = 1 и InFull = 1.
-                day.employeeOtifPct = otifPct(day.otifLines, day.lines);
+                // OTIF сотрудника по дням: среднее OnTime и InFull по строкам.
+                day.employeeOtifPct = otifAveragePct(
+                    otifPct(day.onTimeLines, day.lines),
+                    otifPct(day.inFullLines, day.lines)
+                );
                 day.avgDelayMin = day.delayOrders ? day.delayMinTotal / day.delayOrders : 0;
                 result.push(day);
                 key = otifAddDays(key, 1);
@@ -3003,7 +3088,7 @@
 
         /**
          * Собирает матрицу OTIF по зонам сборки и дням завершения строк.
-         * Успех строки определяется через otifLineSuccess (OnTime = 1 и InFull = 1).
+         * Успех строки определяется через otifLineSuccess (колонка OTIF = 1).
          * @param {Array} records - Строки отчёта.
          * @param {Array} orders - Заказы текущего среза.
          * @returns {{zones: Array, days: Array, dayTotals: Array, totals: Object}} Данные тепловой карты.
@@ -3132,6 +3217,29 @@
         }
 
         /**
+         * Распределение сотрудников по уровню OTIF.
+         * @param {Array} employees - Сотрудники.
+         * @returns {{buckets: Array, total: number, withoutPct: number}} Корзины и счётчики.
+         */
+        function otifBuildEmployeeOtifDistribution(employees) {
+            const buckets = OTIF_EMPLOYEE_OTIF_BUCKETS.map(bucket => ({ ...bucket, count: 0 }));
+            let total = 0;
+            let withoutPct = 0;
+            for (const employee of employees || []) {
+                const pct = Number(employee && employee.otifAvgPct);
+                if (!Number.isFinite(pct)) {
+                    withoutPct++;
+                    continue;
+                }
+                const bucket = buckets.find(item => pct >= item.min && pct < item.max) ||
+                    buckets[buckets.length - 1];
+                bucket.count++;
+                total++;
+            }
+            return { buckets, total, withoutPct };
+        }
+
+        /**
          * Подробности ячейки тепловой карты: строка, зона и/или день.
          * Пустые zone/dateKey означают «все зоны»/«весь период».
          * @param {Array} records - Строки отчёта.
@@ -3188,6 +3296,8 @@
                         fio: record.fio || '',
                         lines: 0,
                         otifLines: 0,
+                        onTimeLines: 0,
+                        inFullLines: 0,
                         problemLines: 0,
                         qty: 0,
                         cancelled: 0,
@@ -3203,6 +3313,8 @@
                 employee.cancelled += recordCancelled;
                 if (success) employee.otifLines++;
                 else employee.problemLines++;
+                if (record.onTime === 1) employee.onTimeLines++;
+                if (record.inFull === 1) employee.inFullLines++;
                 if (delay > 0) {
                     employee.lateLines++;
                     employee.delayMinTotal += delay;
@@ -3231,7 +3343,10 @@
             const employeeRows = [...employeeMap.values()].map(employee => ({
                 ...employee,
                 name: otifEmployeeName(employee),
-                otifPct: otifPct(employee.otifLines, employee.lines),
+                otifPct: otifAveragePct(
+                    otifPct(employee.onTimeLines, employee.lines),
+                    otifPct(employee.inFullLines, employee.lines)
+                ),
                 avgDelayMin: employee.lateLines ? employee.delayMinTotal / employee.lateLines : 0
             }));
             employeeRows.sort((a, b) =>
@@ -3298,6 +3413,128 @@
             return list;
         }
 
+        /**
+         * Разбивка заказов по «Назначению отзыва» с разделением на OTIF и не-OTIF.
+         * OTIF заказа — это OTIF всех его строк; к OTIF сотрудника не относится.
+         * @param {Array} orders - Заказы текущего среза.
+         * @returns {Array} Назначения с числом заказов и долей OTIF.
+         */
+        function otifPurposeStats(orders) {
+            const map = new Map();
+            for (const order of orders || []) {
+                const purpose = cleanValue(order.purpose) || 'Не указано';
+                let item = map.get(purpose);
+                if (!item) {
+                    item = {
+                        purpose,
+                        orders: 0,
+                        otif: 0,
+                        nonOtif: 0,
+                        lines: 0,
+                        otifLines: 0
+                    };
+                    map.set(purpose, item);
+                }
+                item.orders++;
+                if (order.otif) item.otif++;
+                else item.nonOtif++;
+                item.lines += order.lines || 0;
+                item.otifLines += order.otifLines || 0;
+            }
+            const list = [...map.values()];
+            for (const item of list) {
+                item.otifPct = otifPct(item.otif, item.orders);
+                item.linePct = otifPct(item.otifLines, item.lines);
+            }
+            list.sort((a, b) => b.orders - a.orders || a.purpose.localeCompare(b.purpose, 'ru'));
+            return list;
+        }
+
+        /**
+         * Матрица «назначение отзыва × тип заказа» по не-OTIF заказам.
+         * @param {Array} orders - Заказы текущего среза.
+         * @returns {Object} Строки-назначения, колонки-типы и итоги.
+         */
+        function otifBuildTypePurposeHeatmap(orders) {
+            const list = orders || [];
+            const typesMap = new Map();
+            const purposesMap = new Map();
+            const cells = new Map();
+            const keyOf = (type, purpose) => `${type}\u0000${purpose}`;
+
+            for (const order of list) {
+                const type = cleanValue(order.type) || 'Не указан';
+                const purpose = cleanValue(order.purpose) || 'Не указано';
+                const nonOtif = order.otif ? 0 : 1;
+
+                let typeItem = typesMap.get(type);
+                if (!typeItem) {
+                    typeItem = { type, orders: 0, nonOtif: 0 };
+                    typesMap.set(type, typeItem);
+                }
+                typeItem.orders++;
+                typeItem.nonOtif += nonOtif;
+
+                let purposeItem = purposesMap.get(purpose);
+                if (!purposeItem) {
+                    purposeItem = { purpose, orders: 0, nonOtif: 0 };
+                    purposesMap.set(purpose, purposeItem);
+                }
+                purposeItem.orders++;
+                purposeItem.nonOtif += nonOtif;
+
+                const cellKey = keyOf(type, purpose);
+                let cell = cells.get(cellKey);
+                if (!cell) {
+                    cell = { type, purpose, orders: 0, nonOtif: 0 };
+                    cells.set(cellKey, cell);
+                }
+                cell.orders++;
+                cell.nonOtif += nonOtif;
+            }
+
+            const types = [...typesMap.values()]
+                .map(item => ({ ...item, nonOtifPct: otifPct(item.nonOtif, item.orders) }))
+                .sort((a, b) => b.orders - a.orders || a.type.localeCompare(b.type, 'ru'));
+            const purposes = [...purposesMap.values()]
+                .map(item => ({ ...item, nonOtifPct: otifPct(item.nonOtif, item.orders) }))
+                .sort((a, b) => b.nonOtif - a.nonOtif || b.orders - a.orders || a.purpose.localeCompare(b.purpose, 'ru'));
+            const rows = purposes.map(purpose => ({
+                purpose: purpose.purpose,
+                orders: purpose.orders,
+                nonOtif: purpose.nonOtif,
+                nonOtifPct: purpose.nonOtifPct,
+                cells: types.map(type => {
+                    const cell = cells.get(keyOf(type.type, purpose.purpose));
+                    if (!cell) return { type: type.type, orders: 0, nonOtif: 0, nonOtifPct: null };
+                    return { ...cell, nonOtifPct: otifPct(cell.nonOtif, cell.orders) };
+                })
+            }));
+
+            return {
+                types,
+                purposes,
+                rows,
+                totalOrders: list.length,
+                totalNonOtif: list.reduce((sum, order) => sum + (order.otif ? 0 : 1), 0)
+            };
+        }
+
+        /**
+         * Цвет ячейки тепловой карты не-OTIF: 0% — лучший, >5% — худший.
+         * @param {number|null} pct - Доля не-OTIF заказов, %.
+         * @returns {string} Класс тона.
+         */
+        function otifNonOtifHeatTone(pct) {
+            if (pct === null || pct === undefined || !Number.isFinite(Number(pct))) return 'empty';
+            const value = Number(pct);
+            if (value <= 0) return 'best';
+            if (value <= 1) return 'good';
+            if (value <= 2) return 'mid';
+            if (value <= 5) return 'warn';
+            return 'bad';
+        }
+
         function otifPeriodLabel(orders) {
             let from = '';
             let to = '';
@@ -3338,17 +3575,6 @@
         function otifShortName(text, max = 22) {
             const value = String(text || '');
             return value.length > max ? `${value.slice(0, max - 1)}…` : value;
-        }
-
-        function otifFillSelect(id, items, placeholder) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            const options = items.map(item => {
-                const value = typeof item === 'string' ? item : item.value;
-                const label = typeof item === 'string' ? item : item.label;
-                return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
-            }).join('');
-            el.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>${options}`;
         }
 
         function otifPeriodPresetRange(preset) {
@@ -3461,7 +3687,7 @@
             state.filters.dateFrom = fromKey;
             state.filters.dateTo = toKey;
             otifPaintPeriod(from, to);
-            if (apply) otifApplyFilters();
+            if (apply) otifApplyPeriod();
         }
 
         function otifApplyPeriodPreset(preset) {
@@ -3599,61 +3825,63 @@
             otifSetPeriodRange(fromIndex, toIndex, false);
         }
 
-        function otifFillFilters(reset = true) {
-            const options = otifFilterOptions(state.records);
-            otifFillSelect('fStore', options.stores.map(value => ({ value, label: `Магазин ${value}` })), 'Все магазины');
-            otifFillSelect('fType', options.types.map(value => ({ value, label: otifCapitalize(value) })), 'Все типы');
-
+        /**
+         * Инициализирует единственный срез данных — период.
+         * @param {boolean} [reset] - Сбросить поиск и выбранный диапазон дат.
+         */
+        function otifInitPeriod(reset = true) {
             state.period = otifPeriodBounds(state.records);
 
             if (reset) {
-                ['fStore', 'fType', 'fResult'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = '';
-                });
                 const empSearch = document.getElementById('empSearch');
                 const orderSearch = document.getElementById('orderSearch');
                 if (empSearch) empSearch.value = '';
                 if (orderSearch) orderSearch.value = '';
                 state.empSearch = '';
                 state.orderSearch = '';
-                state.filters = {
-                    dateFrom: '', dateTo: '', store: '', type: '', result: ''
-                };
+                state.filters = { dateFrom: '', dateTo: '' };
             }
 
             otifRenderPeriodHistogram();
             otifSyncPeriodUI();
         }
 
-        function otifReadFilters() {
-            const value = id => {
-                const el = document.getElementById(id);
-                return el ? String(el.value || '') : '';
-            };
-            // Период задаётся только пресетами, гистограммой и ползунком:
-            // отдельных полей дат в блоке периода нет, поэтому даты не сбрасываем.
-            state.filters = {
-                dateFrom: state.filters.dateFrom || '',
-                dateTo: state.filters.dateTo || '',
-                store: value('fStore'),
-                type: value('fType'),
-                result: value('fResult')
-            };
+        /**
+         * Добавляет в итоги метрики сотрудников: среднее OnTime и InFull по строкам.
+         * @param {Object} totals - Итоги по заказам.
+         * @param {Array} employees - Сотрудники среза.
+         * @returns {Object} Тот же объект с заполненными полями.
+         */
+        function otifWithEmployeeTotals(totals, employees) {
+            totals.employeeLines = employees.reduce((sum, employee) => sum + employee.lines, 0);
+            totals.employeeOnTimeLines = employees.reduce((sum, employee) => sum + employee.onTimeLines, 0);
+            totals.employeeInFullLines = employees.reduce((sum, employee) => sum + employee.inFullLines, 0);
+            totals.employeeOnTimePct = otifPct(totals.employeeOnTimeLines, totals.employeeLines);
+            totals.employeeInFullPct = otifPct(totals.employeeInFullLines, totals.employeeLines);
+            totals.employeeOtifPct = otifAveragePct(totals.employeeOnTimePct, totals.employeeInFullPct);
+            totals.employees = employees.length;
+            return totals;
         }
 
+        /**
+         * Пересчитывает срез за выбранный период. Других фильтров в сервисе нет.
+         */
         function otifRecompute() {
-            const filtered = otifFilterOrders(state.orders, state.filters);
-            const employees = otifAggEmployees(filtered);
-            state.filteredOrders = filtered;
+            const periodFilters = { dateFrom: state.filters.dateFrom, dateTo: state.filters.dateTo };
+            const orders = (periodFilters.dateFrom || periodFilters.dateTo)
+                ? otifFilterOrders(state.orders, periodFilters)
+                : state.orders;
+            const employees = otifAggEmployees(orders);
+            state.filteredOrders = orders;
             state.filteredEmployees = employees;
-            state.days = otifBuildDaySeries(filtered);
-            state.totals = otifComputeTotals(filtered);
-            // OTIF сотрудника в KPI совпадает со строками всех видимых сотрудников.
-            state.totals.employeeLines = employees.reduce((sum, employee) => sum + employee.lines, 0);
-            state.totals.employeeOtifLines = employees.reduce((sum, employee) => sum + employee.otifLines, 0);
-            state.totals.employeeRowPct = otifPct(state.totals.employeeOtifLines, state.totals.employeeLines);
-            state.totals.employees = employees.length;
+            state.tableOrders = orders;
+            state.tableEmployees = employees;
+            state.tableDays = otifBuildDaySeries(orders);
+            state.priorityEmployees = employees;
+            state.days = state.tableDays;
+            state.totals = otifWithEmployeeTotals(otifComputeTotals(orders), employees);
+            // Сводные карточки, топ-10 и графики считаются по тому же срезу периода.
+            state.periodTotals = state.totals;
         }
 
         function otifNormalizePeriodFilters() {
@@ -3676,31 +3904,16 @@
             state.filters.dateTo = to;
         }
 
-        function otifApplyFilters() {
-            otifReadFilters();
+        /**
+         * Применяет выбранный период: пересчитывает срез и перерисовывает экран.
+         */
+        function otifApplyPeriod() {
             otifNormalizePeriodFilters();
             otifSyncPeriodUI();
             state.empPage = 1;
             state.orderPage = 1;
             otifRecompute();
             otifRenderAll();
-        }
-
-        function otifResetFilters() {
-            ['fStore', 'fType', 'fResult'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.value = '';
-            });
-            const empSearch = document.getElementById('empSearch');
-            const orderSearch = document.getElementById('orderSearch');
-            if (empSearch) empSearch.value = '';
-            if (orderSearch) orderSearch.value = '';
-            state.empSearch = '';
-            state.orderSearch = '';
-            state.filters.dateFrom = '';
-            state.filters.dateTo = '';
-            otifApplyFilters();
-            otifSyncPeriodUI();
         }
 
         function otifUpdateScopeBar() {
@@ -3724,16 +3937,6 @@
                 <div class="scope-file" title="${file}">${file}</div>`;
         }
 
-        function otifUpdateFilterSummary() {
-            const el = document.getElementById('filtersSummary');
-            if (!el) return;
-            const totals = state.totals;
-            const isFiltered = Object.values(state.filters).some(Boolean);
-            const ordersLabel = otifPlural(totals.orders, 'заказ', 'заказа', 'заказов');
-            const employeesLabel = otifPlural(totals.employees, 'сотрудник', 'сотрудника', 'сотрудников');
-            el.textContent = `${otifFmtNumber(totals.employees)} ${employeesLabel} · ${otifFmtNumber(totals.orders)} ${ordersLabel}${isFiltered ? ' · фильтры' : ''}`;
-        }
-
         function otifKpiCard(value, label, sub, cls, ref) {
             return `
                 <div class="stat-card kpi-card ${cls || ''}">
@@ -3744,61 +3947,78 @@
                 </div>`;
         }
 
-        function otifRenderKpi() {
-            const el = document.getElementById('kpiGrid');
+        /**
+         * Сводные показатели периода. Фильтры на них не влияют.
+         * @param {Object} totals - Итоги по заказам периода с метриками сотрудников.
+         * @param {Array} employees - Сотрудники периода.
+         * @param {Array} orders - Заказы периода.
+         * @returns {Object} Значения для пяти карточек.
+         */
+        function otifBuildSummaryKpi(totals, employees, orders) {
+            const list = (employees || []).filter(employee => Number.isFinite(Number(employee.otifAvgPct)));
+            const pcts = list.map(employee => Number(employee.otifAvgPct));
+            const delays = (orders || [])
+                .filter(order => Number(order.delayMin) > 0)
+                .map(order => Number(order.delayMin));
+            const target = otifEmployeeTargetStats(employees || []);
+            return {
+                employeeOtifPct: totals.employeeOtifPct,
+                employeeMinPct: pcts.length ? Math.min(...pcts) : null,
+                employeeMaxPct: pcts.length ? Math.max(...pcts) : null,
+                orderPct: totals.orderPct,
+                onTimePct: totals.onTimePct,
+                inFullPct: totals.inFullPct,
+                orders: totals.orders,
+                otifOrders: totals.otifOrders,
+                nonOtifOrders: Math.max(0, totals.orders - totals.otifOrders),
+                avgDelayMin: totals.avgDelayMin,
+                minDelayMin: delays.length ? Math.min(...delays) : 0,
+                maxDelayMin: totals.delayMinMax,
+                below: target.below,
+                targetTotal: target.total,
+                belowPct: target.pct
+            };
+        }
+
+        function otifRenderSummaryKpi() {
+            const el = document.getElementById('kpiSummary');
             if (!el) return;
-            const t = state.totals;
-            if (!t || t.orders === 0) {
+            const totals = state.periodTotals;
+            if (!totals || !totals.orders) {
                 el.innerHTML = '';
                 return;
             }
-            const ordersOf = otifPlural(t.orders, 'заказа', 'заказов', 'заказов');
-            const employeeLines = t.employeeLines !== undefined ? t.employeeLines : t.lines;
-            const employeeLinesOf = otifPlural(employeeLines, 'строка', 'строки', 'строк');
-            const lateLabel = otifPlural(t.lateOnly, 'опоздание', 'опоздания', 'опозданий');
-            const incompleteLabel = otifPlural(t.incompleteOnly, 'частичная сборка', 'частичные сборки', 'частичных сборок');
-            const problemSub = t.problemOrders
-                ? `${otifFmtNumber(t.lateOnly)} ${lateLabel} · ${otifFmtNumber(t.incompleteOnly)} ${incompleteLabel}${t.both ? ` · оба: ${otifFmtNumber(t.both)}` : ''}`
-                : 'Все заказы OTIF';
-            const delaySub = t.delayOrders
-                ? `${otifFmtNumber(t.delayOrders)} ${otifPlural(t.delayOrders, 'заказ', 'заказа', 'заказов')} с опозданием · макс ${otifFmtMinutes(t.delayMinMax)}`
-                : 'Опозданий сборок по плановому времени нет';
+            const kpi = otifBuildSummaryKpi(totals, state.tableEmployees, state.tableOrders);
             el.innerHTML = [
                 otifKpiCard(
-                    otifFmtNumber(t.problemOrders),
-                    'Проблемные заказы',
-                    problemSub,
-                    t.problemOrders ? 'kpi-red' : 'kpi-green'
-                ),
-                otifKpiCard(
-                    otifFmtMinutes(t.avgDelayMin),
-                    'Среднее опоздание сборки',
-                    delaySub,
-                    t.delayOrders ? 'kpi-gold' : 'kpi-green'
-                ),
-                otifKpiCard(
-                    otifFmtPct(t.orderPct),
-                    'OTIF заказов',
-                    `${otifFmtNumber(t.otifOrders)} из ${otifFmtNumber(t.orders)} ${ordersOf}`,
-                    'kpi-gold'
-                ),
-                otifKpiCard(
-                    otifFmtPct(t.employeeRowPct !== undefined ? t.employeeRowPct : t.rowPct),
-                    'Общий OTIF',
-                    `строки всех сотрудников: ${otifFmtNumber(t.employeeOtifLines !== undefined ? t.employeeOtifLines : t.otifLines)} из ${otifFmtNumber(employeeLines)} ${employeeLinesOf}`,
+                    otifFmtPct(kpi.employeeOtifPct),
+                    'Общий OTIF сотрудников',
+                    `мин ${otifFmtPct(kpi.employeeMinPct)} · макс ${otifFmtPct(kpi.employeeMaxPct)} · ${otifFmtNumber(totals.employeeLines)} ${otifPlural(totals.employeeLines, 'строка', 'строки', 'строк')}`,
                     'kpi-neutral'
                 ),
                 otifKpiCard(
-                    otifFmtPct(t.onTimePct),
-                    'OnTime заказов',
-                    `${otifFmtNumber(t.onTimeOrders)} из ${otifFmtNumber(t.orders)} ${ordersOf}`,
-                    'kpi-green'
+                    otifFmtPct(kpi.orderPct),
+                    'Общий OTIF заказов',
+                    `OnTime ${otifFmtPct(kpi.onTimePct)} · InFull ${otifFmtPct(kpi.inFullPct)}`,
+                    'kpi-gold'
                 ),
                 otifKpiCard(
-                    otifFmtPct(t.inFullPct),
-                    'InFull заказов',
-                    `${otifFmtNumber(t.inFullOrders)} из ${otifFmtNumber(t.orders)} ${ordersOf}`,
+                    otifFmtNumber(kpi.orders),
+                    'Количество заказов',
+                    `OTIF ${otifFmtNumber(kpi.otifOrders)} · не-OTIF ${otifFmtNumber(kpi.nonOtifOrders)}`,
                     'kpi-blue'
+                ),
+                otifKpiCard(
+                    otifFmtMinutes(kpi.avgDelayMin),
+                    'Опоздание сборок',
+                    `мин ${otifFmtMinutes(kpi.minDelayMin)} · макс ${otifFmtMinutes(kpi.maxDelayMin)}`,
+                    totals.delayOrders ? 'kpi-gold' : 'kpi-green'
+                ),
+                otifKpiCard(
+                    `${otifFmtNumber(kpi.below)} из ${otifFmtNumber(kpi.targetTotal)}`,
+                    'Сотрудники ниже ориентира',
+                    `${otifFmtPct(kpi.belowPct)} · ориентир ${OTIF_TARGET}%`,
+                    kpi.below ? 'kpi-red' : 'kpi-green'
                 )
             ].join('');
         }
@@ -3807,17 +4027,17 @@
             const grid = document.getElementById('priorityCards');
             if (!grid) return;
 
-            const list = otifPriorityEmployees(state.filteredEmployees);
+            const list = otifPriorityEmployees(state.priorityEmployees);
             if (list.length === 0) {
-                grid.innerHTML = '<div class="priority-empty">Нет сотрудников по текущим фильтрам</div>';
+                grid.innerHTML = '<div class="priority-empty">Нет сотрудников за выбранный период</div>';
                 return;
             }
 
             grid.innerHTML = list.map((employee, index) => {
-                const linePct = Number(employee.otifLinePct);
-                const tone = otifRateTone(Number.isFinite(linePct) ? linePct : null);
-                const pct = Number.isFinite(linePct)
-                    ? Math.max(0, Math.min(100, linePct))
+                const employeeOtif = Number(employee.otifAvgPct);
+                const tone = otifRateTone(Number.isFinite(employeeOtif) ? employeeOtif : null);
+                const pct = Number.isFinite(employeeOtif)
+                    ? Math.max(0, Math.min(100, employeeOtif))
                     : 0;
                 const problems = otifPlural(employee.problemLines,
                     'не-OTIF строка', 'не-OTIF строки', 'не-OTIF строк');
@@ -3826,22 +4046,28 @@
                 return `<button type="button" class="top-card tone-${tone}"
                     data-ldap="${escapeHtml(employee.ldap)}"
                     onclick="otifOpenEmployee(this.dataset.ldap)"
-                    title="${escapeHtml(displayName)} · ${otifFmtPct(employee.otifLinePct)} OTIF сотрудника">
+                    title="${escapeHtml(displayName)} · ${otifFmtPct(employee.otifAvgPct)} OTIF сотрудника">
                     <span class="top-card-head">
                         <span class="priority-rank">${index + 1}</span>
                         <span class="priority-dept" title="${escapeHtml(unit)}">${escapeHtml(unit)}</span>
                     </span>
                     <span class="priority-name">${escapeHtml(displayName)}</span>
-                    <span class="priority-metric"><span>OTIF сотрудника</span><b>${otifFmtPct(employee.otifLinePct)}</b></span>
+                    <span class="priority-metric"><span>OTIF сотрудника</span><b>${otifFmtPct(employee.otifAvgPct)}</b></span>
                     <span class="priority-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></span>
                     <span class="priority-zone"><b>${otifFmtNumber(employee.problemLines)}</b> ${problems} из ${otifFmtNumber(employee.lines)}</span>
                 </button>`;
             }).join('');
         }
 
-        function otifRenderDashboardCharts() {
+        /**
+         * Графики-борд под топ-10: всегда видимы и не зависят от активной вкладки.
+         */
+        function otifRenderChartsBoard() {
+            otifRenderZoneHeatmap();
+            otifRenderReasonsChart();
+            otifRenderPurposeChart();
+            otifRenderTypePurposeHeatmap();
             otifRenderOrderCharts();
-            otifRenderDailyChart();
         }
 
         function otifRenderTabs() {
@@ -3879,28 +4105,22 @@
             } else if (state.tab === 'orders') {
                 otifRenderOrderTable();
             } else if (state.tab === 'dynamics') {
-                otifRenderZoneHeatmap();
-                otifRenderDeptChart();
                 otifRenderDailyTable();
-                otifRenderReasonsChart();
-                otifRenderDelayChart();
-                otifRenderCancelledChart();
             }
         }
 
         function otifRenderAll() {
             otifRenderTabs();
-            otifUpdateFilterSummary();
-            otifRenderKpi();
+            otifRenderSummaryKpi();
             otifRenderPriorityCards();
-            otifRenderDashboardCharts();
+            otifRenderChartsBoard();
             otifRenderActiveTab();
         }
 
         /* ---------- Таблица сотрудников ---------- */
 
         function otifCurrentEmployees() {
-            const searched = otifSearchEmployees(state.filteredEmployees, state.empSearch);
+            const searched = otifSearchEmployees(state.tableEmployees, state.empSearch);
             return otifSortList(searched, state.empSort.field, state.empSort.dir);
         }
 
@@ -3929,7 +4149,7 @@
                 body.innerHTML = `<tr><td colspan="10"><div class="empty-state">
                     <div class="empty-icon">👥</div>
                     <b>Сотрудники не найдены</b>
-                    <div>Измените поиск или фильтры сверху.</div>
+                    <div>Измените поиск или выберите другой период.</div>
                 </div></td></tr>`;
             } else {
                 body.innerHTML = pageData.map(employee => `
@@ -3944,7 +4164,7 @@
                         <td class="num">${employee.problemLines
                             ? `<span class="problem-count">${otifFmtNumber(employee.problemLines)}</span>`
                             : '<span class="muted">0</span>'}</td>
-                        <td class="num">${otifPctCell(employee.otifLinePct)}</td>
+                        <td class="num">${otifPctCell(employee.otifAvgPct)}</td>
                         <td class="num">${otifPctCell(employee.onTimeLinePct)}</td>
                         <td class="num">${otifPctCell(employee.inFullLinePct)}</td>
                         <td class="num" title="${employee.lateLines
@@ -3982,7 +4202,7 @@
         /* ---------- Таблица заказов ---------- */
 
         function otifCurrentOrders() {
-            const searched = otifSearchOrders(state.filteredOrders, state.orderSearch);
+            const searched = otifSearchOrders(state.tableOrders, state.orderSearch);
             return otifSortList(searched, state.orderSort.field, state.orderSort.dir);
         }
 
@@ -4026,7 +4246,7 @@
                 body.innerHTML = `<tr><td colspan="11"><div class="empty-state">
                     <div class="empty-icon">📦</div>
                     <b>Заказы не найдены</b>
-                    <div>Измените поиск или фильтры сверху.</div>
+                    <div>Измените поиск или выберите другой период.</div>
                 </div></td></tr>`;
             } else {
                 body.innerHTML = pageData.map(order => `
@@ -4078,7 +4298,7 @@
         /* ---------- Таблица динамики ---------- */
 
         function otifCurrentDays() {
-            return [...state.days].sort((a, b) => a.dateKey.localeCompare(b.dateKey) * state.daySortDir);
+            return [...state.tableDays].sort((a, b) => a.dateKey.localeCompare(b.dateKey) * state.daySortDir);
         }
 
         function otifSortDays() {
@@ -4126,7 +4346,7 @@
                 el.innerHTML = `<div class="empty-state">
                     <div class="empty-icon">🗺️</div>
                     <b>Нет данных по зонам сборки</b>
-                    <div>Измените фильтры или загрузите отчёт с заполненной колонкой «Зона склада».</div>
+                    <div>Измените период или загрузите отчёт с заполненной колонкой «Зона склада».</div>
                 </div>`;
                 return;
             }
@@ -4173,6 +4393,70 @@
             </table>`;
         }
 
+        /**
+         * Тепловая карта не-OTIF: строки — назначения отзыва, колонки — типы заказов.
+         * В ячейке доля не-OTIF заказов; цвет зависит от порога.
+         */
+        function otifRenderTypePurposeHeatmap() {
+            const el = document.getElementById('typePurposeHeatmap');
+            if (!el) return;
+            const data = otifBuildTypePurposeHeatmap(state.filteredOrders);
+            if (!data.types.length || !data.purposes.length) {
+                el.innerHTML = `<div class="empty-state">
+                    <div class="empty-icon">🏷️</div>
+                    <b>Нет данных по типам и назначениям заказов</b>
+                    <div>Измените период или загрузите отчёт с заполненными колонками «Тип заказа» и «Назначение отзыва».</div>
+                </div>`;
+                return;
+            }
+
+            const head = [
+                '<th class="zone-row-head" scope="col">Назначение</th>',
+                ...data.types.map(type =>
+                    `<th scope="col" title="${escapeHtml(type.type)} · ${otifFmtNumber(type.nonOtif)} из ${otifFmtNumber(type.orders)} не-OTIF">${escapeHtml(otifShortName(otifCapitalize(type.type), 16))}</th>`
+                ),
+                '<th class="zone-total-head" scope="col" title="Не-OTIF за выбранный период">Итого</th>'
+            ].join('');
+
+            const rows = data.rows.map(row => {
+                const cells = row.cells.map(cell => {
+                    const tone = otifNonOtifHeatTone(cell.nonOtifPct);
+                    const title = cell.orders
+                        ? `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})`
+                        : `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНет заказов`;
+                    return `<td class="heat-tone-${tone}" title="${escapeHtml(title)}">${cell.orders ? otifFmtPct(cell.nonOtifPct) : '—'}</td>`;
+                }).join('');
+                const totalTone = otifNonOtifHeatTone(row.nonOtifPct);
+                return `<tr>
+                    <th class="zone-row-head" scope="row" title="${escapeHtml(row.purpose)}">
+                        <b>${escapeHtml(row.purpose)}</b>
+                        <span>${otifFmtNumber(row.nonOtif)} из ${otifFmtNumber(row.orders)}</span>
+                    </th>
+                    ${cells}
+                    <td class="zone-total-cell heat-tone-${totalTone}" title="${escapeHtml(row.purpose)} · итого">${otifFmtPct(row.nonOtifPct)}</td>
+                </tr>`;
+            }).join('');
+
+            const totalCells = data.types.map(type => {
+                const tone = otifNonOtifHeatTone(type.nonOtifPct);
+                return `<td class="heat-tone-${tone}" title="${escapeHtml(type.type)} · итого">${otifFmtPct(type.nonOtifPct)}</td>`;
+            }).join('');
+            const totalPct = otifPct(data.totalNonOtif, data.totalOrders);
+            const totalRow = `<tr class="zone-total-row">
+                <th class="zone-row-head" scope="row">
+                    <b>Все назначения</b>
+                    <span>${otifFmtNumber(data.totalNonOtif)} из ${otifFmtNumber(data.totalOrders)}</span>
+                </th>
+                ${totalCells}
+                <td class="zone-total-cell heat-tone-${otifNonOtifHeatTone(totalPct)}">${otifFmtPct(totalPct)}</td>
+            </tr>`;
+
+            el.innerHTML = `<table class="zone-heatmap type-purpose-heatmap" aria-label="Не-OTIF по типу и назначению заказа">
+                <thead><tr>${head}</tr></thead>
+                <tbody>${rows}${totalRow}</tbody>
+            </table>`;
+        }
+
         function otifRenderDailyTable() {
             const body = document.getElementById('dailyBody');
             if (!body) return;
@@ -4189,7 +4473,7 @@
                 body.innerHTML = `<tr><td colspan="13"><div class="empty-state">
                     <div class="empty-icon">📈</div>
                     <b>Нет данных за выбранный период</b>
-                    <div>Измените фильтры или загрузите отчёт с датами завершения.</div>
+                    <div>Измените период или загрузите отчёт с датами завершения.</div>
                 </div></td></tr>`;
             } else {
                 body.innerHTML = days.map(day => `
@@ -4245,7 +4529,7 @@
                     employee.orders,
                     employee.lines,
                     employee.problemLines,
-                    otifRound(employee.otifLinePct),
+                    otifRound(employee.otifAvgPct),
                     otifRound(employee.onTimeLinePct),
                     otifRound(employee.inFullLinePct),
                     otifRound(employee.cancelled),
@@ -4455,9 +4739,7 @@
             const breakdown = otifReasonBreakdown(orders);
             if (breakdown.total === 0) {
                 otifDestroyChart('ordersResultChart');
-                otifDestroyChart('ordersTypeChart');
-                otifSetChartEmpty('ordersResultChart', 'Нет заказов по текущим фильтрам');
-                otifSetChartEmpty('ordersTypeChart', 'Нет заказов по текущим фильтрам');
+                otifSetChartEmpty('ordersResultChart', 'Нет заказов за выбранный период');
                 return;
             }
 
@@ -4499,438 +4781,129 @@
                     }
                 }
             });
-
-            const types = otifTypeStats(orders);
-            otifCreateChart('ordersTypeChart', 'ordersTypeChart', {
-                type: 'bar',
-                data: {
-                    labels: types.map(item => otifShortName(otifCapitalize(item.type), 24)),
-                    datasets: [
-                        {
-                            label: 'Заказы',
-                            data: types.map(item => item.orders),
-                            backgroundColor: OTIF_CHART_COLORS.bar,
-                            borderColor: OTIF_CHART_COLORS.barBorder,
-                            borderWidth: 1,
-                            borderRadius: 6,
-                            yAxisID: 'y'
-                        },
-                        {
-                            type: 'line',
-                            label: 'OTIF заказов',
-                            data: types.map(item => item.otifPct),
-                            borderColor: OTIF_CHART_COLORS.gold,
-                            backgroundColor: OTIF_CHART_COLORS.gold,
-                            borderWidth: 2,
-                            pointRadius: 3,
-                            tension: .25,
-                            yAxisID: 'y1'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: { legend: otifChartLegend(), tooltip: otifCountTooltip() },
-                    scales: {
-                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-                        y: otifCountScale('Заказы'),
-                        y1: otifPercentScale()
-                    }
-                }
-            });
         }
 
-        function otifDailyChartConfig(days, includeTarget) {
-            const labels = days.map(day => day.label);
-            const fullLabels = days.map(day => day.labelFull);
-            const datasets = [
-                {
-                    label: 'Заказы',
-                    data: days.map(day => day.orders),
-                    backgroundColor: OTIF_CHART_COLORS.bar,
-                    borderColor: OTIF_CHART_COLORS.barBorder,
-                    borderWidth: 1,
-                    borderRadius: 5,
-                    yAxisID: 'y'
-                },
-                {
-                    type: 'line',
-                    label: 'OTIF заказов',
-                    data: days.map(day => day.otifPct),
-                    borderColor: OTIF_CHART_COLORS.gold,
-                    backgroundColor: OTIF_CHART_COLORS.gold,
-                    borderWidth: 2,
-                    pointRadius: 2,
-                    tension: .25,
-                    yAxisID: 'y1'
-                },
-                {
-                    type: 'line',
-                    label: 'OTIF сотрудника',
-                    data: days.map(day => day.employeeOtifPct),
-                    borderColor: OTIF_CHART_COLORS.green,
-                    backgroundColor: OTIF_CHART_COLORS.green,
-                    borderWidth: 2,
-                    pointRadius: 2,
-                    tension: .25,
-                    yAxisID: 'y1'
-                }
-            ];
-            if (includeTarget) {
-                datasets.push({
-                    type: 'line',
-                    label: `Ориентир ${OTIF_TARGET}%`,
-                    data: days.map(() => OTIF_TARGET),
-                    borderColor: 'rgba(180, 83, 9, .55)',
-                    backgroundColor: 'rgba(180, 83, 9, .55)',
-                    borderWidth: 1,
-                    borderDash: [2, 5],
-                    pointRadius: 0,
-                    yAxisID: 'y1'
-                });
-            }
-            return {
-                type: 'bar',
-                data: { labels, datasets },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: otifChartLegend(),
-                        tooltip: {
-                            callbacks: {
-                                title: items => {
-                                    const index = items.length ? items[0].dataIndex : 0;
-                                    return fullLabels[index] || '';
-                                },
-                                label: context => {
-                                    if (context.dataset.yAxisID === 'y1') {
-                                        return ` ${context.dataset.label}: ${otifFmtPct(context.parsed.y)}`;
-                                    }
-                                    return ` ${context.dataset.label}: ${otifFmtNumber(context.parsed.y)}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } }
-                        },
-                        y: otifCountScale('Заказы'),
-                        y1: otifPercentScale()
-                    }
-                }
-            };
-        }
-
-        function otifRenderDailyChart() {
-            const days = state.days;
-            if (days.length === 0) {
-                otifDestroyChart('dailyChart');
-                otifSetChartEmpty('dailyChart', 'Нет данных за выбранный период');
-                return;
-            }
-            otifCreateChart('dailyChart', 'dailyChart', otifDailyChartConfig(days, true));
-        }
-
-        function otifRenderReasonsChart() {
-            const days = state.days;
-            if (days.length === 0) {
-                otifDestroyChart('reasonsChart');
-                otifSetChartEmpty('reasonsChart', 'Нет данных за выбранный период');
-                return;
-            }
-
-            const labels = days.map(day => day.label);
-            otifCreateChart('reasonsChart', 'reasonsChart', {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [
-                        {
-                            label: 'Только опоздание',
-                            data: days.map(day => day.late),
-                            backgroundColor: 'rgba(217, 119, 6, .75)',
-                            borderColor: OTIF_CHART_COLORS.amber,
-                            borderWidth: 1,
-                            borderRadius: 3
-                        },
-                        {
-                            label: 'Только частичный',
-                            data: days.map(day => day.incomplete),
-                            backgroundColor: 'rgba(234, 88, 12, .7)',
-                            borderColor: OTIF_CHART_COLORS.orange,
-                            borderWidth: 1,
-                            borderRadius: 3
-                        },
-                        {
-                            label: 'Опоздание + частичный',
-                            data: days.map(day => day.both),
-                            backgroundColor: 'rgba(220, 38, 38, .7)',
-                            borderColor: OTIF_CHART_COLORS.red,
-                            borderWidth: 1,
-                            borderRadius: 3
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: otifChartLegend(),
-                        tooltip: {
-                            callbacks: {
-                                label: context => ` ${context.dataset.label}: ${otifFmtNumber(context.parsed.y)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            stacked: true,
-                            grid: { display: false },
-                            ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } }
-                        },
-                        y: {
-                            stacked: true,
-                            beginAtZero: true,
-                            ticks: { precision: 0, font: { size: 10 } },
-                            grid: { color: OTIF_CHART_COLORS.grid },
-                            title: { display: true, text: 'Проблемные заказы', color: '#6B7280', font: { size: 10 } }
-                        }
-                    }
-                }
-            });
-        }
-
-        function otifRenderDelayChart() {
-            const days = state.days;
-            if (days.length === 0) {
-                otifDestroyChart('delayChart');
-                otifSetChartEmpty('delayChart', 'Нет данных за выбранный период');
-                return;
-            }
-            if (!days.some(day => day.delayOrders > 0)) {
-                otifDestroyChart('delayChart');
-                otifSetChartEmpty('delayChart', 'Опозданий относительно планового времени нет');
-                return;
-            }
-            otifCreateChart('delayChart', 'delayChart', {
-                type: 'bar',
-                data: {
-                    labels: days.map(day => day.label),
-                    datasets: [
-                        {
-                            label: 'Среднее опоздание',
-                            data: days.map(day => Math.round(day.avgDelayMin || 0)),
-                            backgroundColor: 'rgba(217, 119, 6, .68)',
-                            borderColor: OTIF_CHART_COLORS.amber,
-                            borderWidth: 1,
-                            borderRadius: 3
-                        },
-                        {
-                            type: 'line',
-                            label: 'Максимальное опоздание',
-                            data: days.map(day => Math.round(day.delayMinMax || 0)),
-                            borderColor: OTIF_CHART_COLORS.red,
-                            backgroundColor: OTIF_CHART_COLORS.red,
-                            borderWidth: 2,
-                            pointRadius: 2,
-                            pointHoverRadius: 4,
-                            tension: .25
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: otifChartLegend(),
-                        tooltip: {
-                            callbacks: {
-                                label: context => ` ${context.dataset.label}: ${otifFmtMinutes(context.parsed.y)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                precision: 0,
-                                font: { size: 10 },
-                                callback: value => `${value} мин`
-                            },
-                            grid: { color: OTIF_CHART_COLORS.grid },
-                            title: { display: true, text: 'Минуты', color: '#6B7280', font: { size: 10 } }
-                        }
-                    }
-                }
-            });
-        }
-
-        function otifRenderCancelledChart() {
-            const days = state.days;
-            if (days.length === 0) {
-                otifDestroyChart('cancelledChart');
-                otifSetChartEmpty('cancelledChart', 'Нет данных за выбранный период');
-                return;
-            }
-            if (!days.some(day => day.refusedOrders > 0 || day.partialCancelOrders > 0)) {
-                otifDestroyChart('cancelledChart');
-                otifSetChartEmpty('cancelledChart', 'Отказов и частичных сборок по выбранным фильтрам нет');
-                return;
-            }
-            otifCreateChart('cancelledChart', 'cancelledChart', {
-                type: 'bar',
-                data: {
-                    labels: days.map(day => day.label),
-                    datasets: [
-                        {
-                            type: 'bar',
-                            label: 'Отказы (ОТКАЗ), заказов',
-                            data: days.map(day => day.refusedOrders),
-                            backgroundColor: 'rgba(220, 38, 38, .68)',
-                            borderColor: OTIF_CHART_COLORS.red,
-                            borderWidth: 1,
-                            borderRadius: 3,
-                            order: 2
-                        },
-                        {
-                            type: 'line',
-                            label: 'Частичные сборки, заказов',
-                            data: days.map(day => day.partialCancelOrders),
-                            backgroundColor: 'rgba(234, 88, 12, .15)',
-                            borderColor: OTIF_CHART_COLORS.orange,
-                            borderWidth: 2,
-                            pointRadius: 3,
-                            pointHoverRadius: 5,
-                            pointBackgroundColor: OTIF_CHART_COLORS.orange,
-                            tension: .25,
-                            fill: false,
-                            order: 1
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: otifChartLegend(),
-                        tooltip: {
-                            callbacks: {
-                                label: context => ` ${context.dataset.label}: ${otifFmtNumber(context.parsed.y)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } }
-                        },
-                        y: otifCountScale('Заказов')
-                    }
-                }
-            });
-        }
-
-        function otifRenderDeptChart() {
-            const stats = otifBuildDeptStats(state.records, state.filteredOrders);
+        /**
+         * Назначение отзыва у проблемных заказов: какие каналы дают не-OTIF.
+         * Круговая диаграмма; в подсказке видны и OTIF, и не-OTIF по каждому назначению.
+         */
+        function otifRenderPurposeChart() {
+            const stats = otifPurposeStats(state.filteredOrders);
             if (stats.length === 0) {
-                otifDestroyChart('deptChart');
-                otifSetChartEmpty('deptChart', 'Нет данных по отделам за выбранный период');
+                otifDestroyChart('purposeChart');
+                otifSetChartEmpty('purposeChart', 'Нет заказов за выбранный период');
                 return;
             }
 
-            const toneColors = {
-                bad: 'rgba(220, 38, 38, .78)',
-                warn: 'rgba(234, 88, 12, .78)',
-                mid: 'rgba(217, 119, 6, .78)',
-                good: 'rgba(5, 150, 105, .78)',
-                best: 'rgba(4, 120, 87, .88)'
-            };
-            otifCreateChart('deptChart', 'deptChart', {
-                type: 'bar',
+            const problems = stats.filter(item => item.nonOtif > 0);
+            const totalNonOtif = problems.reduce((sum, item) => sum + item.nonOtif, 0);
+            if (!totalNonOtif) {
+                otifDestroyChart('purposeChart');
+                otifSetChartEmpty('purposeChart', 'Все заказы OTIF за выбранный период');
+                return;
+            }
+
+            const palette = [
+                '#2563EB', '#059669', '#D97706', '#EA580C',
+                '#DC2626', '#7C3AED', '#0891B2', '#65A30D'
+            ];
+            otifCreateChart('purposeChart', 'purposeChart', {
+                type: 'pie',
                 data: {
-                    labels: stats.map(item => item.dept),
-                    datasets: [
-                        {
-                            label: 'OTIF отдела',
-                            data: stats.map(item => item.otifPct),
-                            backgroundColor: stats.map(item =>
-                                toneColors[otifHeatTone(item.otifPct)] || toneColors.bad
-                            ),
-                            borderColor: 'rgba(0, 0, 0, .08)',
-                            borderWidth: 1,
-                            borderRadius: 5,
-                            maxBarThickness: 56
-                        },
-                        {
-                            type: 'line',
-                            label: `Ориентир ${OTIF_TARGET}%`,
-                            data: stats.map(() => OTIF_TARGET),
-                            borderColor: 'rgba(180, 83, 9, .55)',
-                            backgroundColor: 'rgba(180, 83, 9, .55)',
-                            borderWidth: 1,
-                            borderDash: [2, 5],
-                            pointRadius: 0,
-                            fill: false,
-                            isTarget: true
-                        }
-                    ]
+                    labels: problems.map(item => item.purpose),
+                    datasets: [{
+                        data: problems.map(item => item.nonOtif),
+                        backgroundColor: problems.map((item, index) => palette[index % palette.length]),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: otifChartLegend(),
                         tooltip: {
                             callbacks: {
                                 title: items => {
                                     const index = items.length ? items[0].dataIndex : 0;
-                                    const dept = stats[index] ? stats[index].dept : '';
-                                    return dept === 'Без отдела' ? 'Без отдела' : `Отдел ${dept}`;
+                                    return problems[index] ? problems[index].purpose : '';
                                 },
                                 label: context => {
-                                    if (context.dataset.isTarget) {
-                                        return ` ${context.dataset.label}: ${otifFmtPct(context.parsed.y)}`;
-                                    }
-                                    const item = stats[context.dataIndex];
-                                    return ` OTIF: ${otifFmtPct(item.otifPct)} (${otifFmtNumber(item.otifLines)} из ${otifFmtNumber(item.lines)} строк)`;
+                                    const value = Number(context.parsed) || 0;
+                                    return ` Не-OTIF: ${otifFmtNumber(value)} (${otifFmtPct(otifPct(value, totalNonOtif))})`;
                                 },
-                                afterLabel: context => {
-                                    if (context.dataset.isTarget) return '';
-                                    const item = stats[context.dataIndex];
+                                footer: items => {
+                                    const index = items.length ? items[0].dataIndex : 0;
+                                    const item = problems[index];
+                                    if (!item) return '';
                                     return [
-                                        `Заказов: ${otifFmtNumber(item.orders)}`,
-                                        `Сотрудников: ${otifFmtNumber(item.employees)}`
+                                        `Всего заказов: ${otifFmtNumber(item.orders)}`,
+                                        `OTIF: ${otifFmtNumber(item.otif)} · не-OTIF: ${otifFmtNumber(item.nonOtif)}`,
+                                        `OTIF заказов: ${otifFmtPct(item.otifPct)}`
                                     ];
                                 }
                             }
                         }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } },
-                            title: { display: true, text: 'Отдел', color: '#6B7280', font: { size: 10 } }
-                        },
-                        y: {
-                            min: 0,
-                            max: 100,
-                            grid: { color: OTIF_CHART_COLORS.grid },
-                            ticks: { callback: value => `${value}%`, font: { size: 10 } },
-                            title: { display: true, text: 'OTIF, %', color: '#6B7280', font: { size: 10 } }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Причины не-OTIF за период: только опоздание, только частичная сборка или обе.
+         * Круговая диаграмма по проблемным заказам.
+         */
+        function otifRenderReasonsChart() {
+            const orders = state.filteredOrders || [];
+            const breakdown = otifReasonBreakdown(orders);
+            if (!breakdown.total) {
+                otifDestroyChart('reasonsChart');
+                otifSetChartEmpty('reasonsChart', 'Нет заказов за выбранный период');
+                return;
+            }
+            if (!breakdown.problem) {
+                otifDestroyChart('reasonsChart');
+                otifSetChartEmpty('reasonsChart', 'Все заказы OTIF за выбранный период');
+                return;
+            }
+
+            otifCreateChart('reasonsChart', 'reasonsChart', {
+                type: 'pie',
+                data: {
+                    labels: [
+                        OTIF_REASON_LABELS.late,
+                        OTIF_REASON_LABELS.incomplete,
+                        OTIF_REASON_LABELS.both
+                    ],
+                    datasets: [{
+                        data: [breakdown.late, breakdown.incomplete, breakdown.both],
+                        backgroundColor: [
+                            'rgba(217, 119, 6, .82)',
+                            'rgba(234, 88, 12, .82)',
+                            'rgba(220, 38, 38, .82)'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: otifChartLegend(),
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const value = Number(context.parsed) || 0;
+                                    return ` ${context.label}: ${otifFmtNumber(value)} (${otifFmtPct(otifPct(value, breakdown.problem))})`;
+                                },
+                                footer: items => {
+                                    const index = items.length ? items[0].dataIndex : 0;
+                                    if (index < 0) return '';
+                                    return `Всего не-OTIF заказов: ${otifFmtNumber(breakdown.problem)}`;
+                                }
+                            }
                         }
                     }
                 }
@@ -4939,7 +4912,7 @@
 
         /**
          * Дневная динамика собственных строк сотрудника.
-         * OTIF заказов здесь не используется: считаются только его строки.
+         * OTIF сотрудника — среднее OnTime и InFull по его строкам.
          * @param {string} ldap - ЛДАП сотрудника.
          * @param {Array} orders - Заказы, доступные в текущем срезе.
          * @returns {Array} Дни с числом строк, не-OTIF строк и опозданиями.
@@ -4954,11 +4927,21 @@
                 if (!key) continue;
                 let day = map.get(key);
                 if (!day) {
-                    day = { dateKey: key, lines: 0, otifLines: 0, lateLines: 0, delayMinTotal: 0 };
+                    day = {
+                        dateKey: key,
+                        lines: 0,
+                        otifLines: 0,
+                        onTimeLines: 0,
+                        inFullLines: 0,
+                        lateLines: 0,
+                        delayMinTotal: 0
+                    };
                     map.set(key, day);
                 }
                 day.lines++;
                 if (otifLineSuccess(record)) day.otifLines++;
+                if (record.onTime === 1) day.onTimeLines++;
+                if (record.inFull === 1) day.inFullLines++;
                 const delay = Number.isFinite(Number(record.delayMin))
                     ? Number(record.delayMin)
                     : otifDelayMinutes(record.completedAt, record.planEnd);
@@ -4975,11 +4958,21 @@
             const lastKey = keys[keys.length - 1];
             let guard = 0;
             while (key && key <= lastKey && guard < 4000) {
-                const day = map.get(key) || { dateKey: key, lines: 0, otifLines: 0, lateLines: 0, delayMinTotal: 0 };
+                const day = map.get(key) || {
+                    dateKey: key,
+                    lines: 0,
+                    otifLines: 0,
+                    onTimeLines: 0,
+                    inFullLines: 0,
+                    lateLines: 0,
+                    delayMinTotal: 0
+                };
                 day.label = otifFormatShortDate(key);
                 day.labelFull = otifFormatDateKey(key);
                 day.problemLines = day.lines - day.otifLines;
-                day.otifPct = otifPct(day.otifLines, day.lines);
+                day.onTimePct = otifPct(day.onTimeLines, day.lines);
+                day.inFullPct = otifPct(day.inFullLines, day.lines);
+                day.otifPct = otifAveragePct(day.onTimePct, day.inFullPct);
                 day.avgDelayMin = day.lateLines ? day.delayMinTotal / day.lateLines : 0;
                 result.push(day);
                 key = otifAddDays(key, 1);
@@ -4992,7 +4985,7 @@
             const days = otifBuildEmployeeDaySeries(ldap, orders);
             if (days.length === 0) {
                 otifDestroyChart('empModalChart');
-                otifSetChartEmpty('empModalChart', 'Нет строк сотрудника по текущим фильтрам');
+                otifSetChartEmpty('empModalChart', 'Нет строк сотрудника за выбранный период');
                 return;
             }
             otifCreateChart('empModalChart', 'empModalChart', {
@@ -5142,32 +5135,107 @@
                 const zone = record.zone || 'Без зоны';
                 let item = map.get(zone);
                 if (!item) {
-                    item = { zone, lines: 0, qty: 0, otifLines: 0 };
+                    item = { zone, lines: 0, qty: 0, otifLines: 0, onTimeLines: 0, inFullLines: 0 };
                     map.set(zone, item);
                 }
                 item.lines++;
                 item.qty += Number(record.qty) || 0;
                 if (otifLineSuccess(record)) item.otifLines++;
+                if (record.onTime === 1) item.onTimeLines++;
+                if (record.inFull === 1) item.inFullLines++;
             }
             const list = [...map.values()].sort((a, b) => b.lines - a.lines || a.zone.localeCompare(b.zone, 'ru'));
-            const rows = list.slice(0, 10).map(item => `
+            const rows = list.slice(0, 10).map(item => {
+                const pct = otifAveragePct(
+                    otifPct(item.onTimeLines, item.lines),
+                    otifPct(item.inFullLines, item.lines)
+                );
+                return `
                 <tr>
                     <td><b>${escapeHtml(item.zone)}</b></td>
                     <td class="num">${otifFmtNumber(item.lines)}</td>
                     <td class="num">${otifFmtQty(item.qty)}</td>
-                    <td class="num">${otifPctCell(otifPct(item.otifLines, item.lines))}</td>
-                </tr>`);
+                    <td class="num">${otifPctCell(pct)}</td>
+                </tr>`;
+            });
             otifMiniTable('empModalZones', ['Зона', 'Строк', 'Кол-во', 'OTIF, %'], rows,
-                'Нет строк сотрудника по текущим фильтрам.');
+                'Нет строк сотрудника за выбранный период.');
+        }
+
+        /**
+         * Заказы сотрудника для таблицы в его карточке.
+         * @param {string} ldap - ЛДАП сотрудника.
+         * @returns {Array} Строки таблицы с метриками сотрудника по заказу.
+         */
+        function otifEmployeeModalOrders(ldap) {
+            return (state.tableOrders || [])
+                .filter(order => order.empStats && order.empStats[ldap])
+                .map(order => {
+                    const own = order.empStats[ldap] || { lines: 0, otifLines: 0 };
+                    return {
+                        id: order.id,
+                        dateKey: order.dateKey,
+                        lines: own.lines,
+                        problemLines: own.lines - own.otifLines,
+                        otifPct: otifPct(own.otifLines, own.lines),
+                        sortAt: order.sortAt || 0
+                    };
+                });
+        }
+
+        function otifRenderEmployeeOrdersTable() {
+            const el = document.getElementById('empModalOrders');
+            if (!el) return;
+            const ldap = state.empModalLdap;
+            const rows = ldap ? otifEmployeeModalOrders(ldap) : [];
+            if (!rows.length) {
+                el.innerHTML = `<div class="modal-note" style="padding:14px 16px;">У сотрудника нет заказов за выбранный период.</div>`;
+                return;
+            }
+            const { field, dir } = state.empOrderSort;
+            const sorted = otifSortList(rows, field, dir);
+            const arrow = key => field === key ? (dir < 0 ? '▼' : '▲') : '⬍';
+            const head = (key, label, cls = '') =>
+                `<th class="sortable ${cls}" data-emp-order-sort="${key}"
+                    onclick="otifSortEmployeeOrders('${key}')">${label}
+                    <span class="sort-indicator">${arrow(key)}</span></th>`;
+            el.innerHTML = `<table>
+                <thead><tr>
+                    ${head('id', 'Заказ')}
+                    ${head('dateKey', 'Дата')}
+                    ${head('lines', 'Строки', 'num')}
+                    ${head('problemLines', 'Не-OTIF строк', 'num')}
+                    ${head('otifPct', 'OTIF строк', 'num')}
+                </tr></thead>
+                <tbody>${sorted.map(row => `
+                    <tr class="clickable" data-order="${escapeHtml(row.id)}"
+                        onclick="otifOpenOrderFromEmployee(this.dataset.order)">
+                        <td><span class="order-id">${escapeHtml(row.id)}</span></td>
+                        <td>${escapeHtml(otifFormatDateKey(row.dateKey))}</td>
+                        <td class="num">${otifFmtNumber(row.lines)}</td>
+                        <td class="num">${otifFmtNumber(row.problemLines)}</td>
+                        <td class="num">${otifPctCell(row.otifPct)}</td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+        }
+
+        function otifSortEmployeeOrders(field) {
+            if (state.empOrderSort.field === field) state.empOrderSort.dir *= -1;
+            else state.empOrderSort = { field, dir: -1 };
+            otifRenderEmployeeOrdersTable();
         }
 
         function otifOpenEmployee(ldap) {
             if (!ldap) return;
-            const employee = state.filteredEmployees.find(item => item.ldap === ldap) ||
+            const employee = state.tableEmployees.find(item => item.ldap === ldap) ||
                 state.employees.find(item => item.ldap === ldap);
             if (!employee) return;
 
-            const orders = state.filteredOrders
+            state.empModalLdap = ldap;
+            state.empOrderSort = { field: 'dateKey', dir: -1 };
+
+            const orders = state.tableOrders
                 .filter(order => order.empStats[ldap])
                 .sort((a, b) => b.sortAt - a.sortAt);
             const problems = orders.filter(order => {
@@ -5194,11 +5262,10 @@
                 stats.innerHTML = [
                     otifModalStat(otifFmtNumber(employee.orders), 'Заказы'),
                     otifModalStat(otifFmtNumber(employee.lines), 'Строк'),
-                    otifModalStat(otifFmtPct(employee.otifLinePct), 'OTIF сотрудника'),
+                    otifModalStat(otifFmtPct(employee.otifAvgPct), 'OTIF сотрудника'),
                     otifModalStat(otifFmtNumber(employee.problemLines), 'Не-OTIF строк'),
                     otifModalStat(otifFmtPct(employee.onTimeLinePct), 'OnTime строк'),
                     otifModalStat(otifFmtPct(employee.inFullLinePct), 'InFull строк'),
-                    otifModalStat(otifFmtMinutes(employee.avgDelayMin), 'Ср. опоздание'),
                     otifModalStat(otifFmtQty(employee.refusedQty),
                         `Отказы (ОТКАЗ), шт. (${otifFmtNumber(employee.refusedLines)} ${otifPlural(employee.refusedLines, 'строка', 'строки', 'строк')})`),
                     otifModalStat(otifFmtQty(employee.partialCancelQty),
@@ -5208,25 +5275,7 @@
 
             otifEmployeeZones(ldap, orders);
 
-            const orderRows = orders.slice(0, 25).map(order => {
-                const own = order.empStats[ldap] || { lines: 0, otifLines: 0 };
-                return `
-                <tr class="clickable" data-order="${escapeHtml(order.id)}"
-                    onclick="otifOpenOrderFromEmployee(this.dataset.order)">
-                    <td><span class="order-id">${escapeHtml(order.id)}</span></td>
-                    <td>${escapeHtml(otifFormatDateKey(order.dateKey))}</td>
-                    <td class="num">${otifFmtNumber(own.lines)}</td>
-                    <td class="num">${otifFmtNumber(own.lines - own.otifLines)}</td>
-                    <td class="num">${otifPctCell(otifPct(own.otifLines, own.lines))}</td>
-                </tr>`;
-            });
-            otifMiniTable('empModalOrders', ['Заказ', 'Дата', 'Строки', 'Не-OTIF строк', 'OTIF строк'], orderRows,
-                'У сотрудника нет заказов по текущим фильтрам.');
-            if (orders.length > 25) {
-                const container = document.getElementById('empModalOrders');
-                if (container) container.insertAdjacentHTML('beforeend',
-                    `<div class="modal-note">Показаны последние 25 из ${otifFmtNumber(orders.length)} заказов.</div>`);
-            }
+            otifRenderEmployeeOrdersTable();
 
             const problemRows = problems.slice(0, 40).map(order => {
                 const own = order.empStats[ldap] || { lines: 0, otifLines: 0 };
@@ -5241,7 +5290,7 @@
                     </tr>`;
             });
             otifMiniTable('empModalProblems', ['Заказ', 'Дата', 'Строки', 'Не-OTIF строк', 'OTIF строк'], problemRows,
-                'У сотрудника нет заказов с не-OTIF строками по текущим фильтрам.');
+                'У сотрудника нет заказов с не-OTIF строками за выбранный период.');
             if (problems.length > 40) {
                 const container = document.getElementById('empModalProblems');
                 if (container) container.insertAdjacentHTML('beforeend',
@@ -5255,6 +5304,7 @@
         function otifCloseEmployee() {
             otifCloseModal('employeeModal');
             otifDestroyChart('empModalChart');
+            state.empModalLdap = '';
         }
 
         function otifOpenOrder(orderId) {
@@ -5308,7 +5358,10 @@
                         <td class="muted">${escapeHtml(employee.ldap)}</td>
                         <td class="muted">${escapeHtml(employee.unit || '—')}</td>
                         <td class="num">${otifFmtNumber(employee.lines)}</td>
-                        <td class="num">${otifPctCell(otifPct(employee.otifLines, employee.lines))}</td>
+                        <td class="num">${otifPctCell(otifAveragePct(
+                            otifPct(employee.onTimeLines, employee.lines),
+                            otifPct(employee.inFullLines, employee.lines)
+                        ))}</td>
                         <td class="num">${otifFmtMinutes(employee.delayMin)}</td>
                         <td class="num">${otifFmtQty(employee.cancelled)}</td>
                     </tr>`);
@@ -5380,7 +5433,7 @@
                     stats.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:22px;">
                         <div class="empty-icon">🗺️</div>
                         <b>Нет строк в этой ячейке</b>
-                        <div>За выбранные зону и дату по текущим фильтрам строк нет.</div>
+                        <div>За выбранные зону и дату строк нет.</div>
                     </div>`;
                 } else {
                     stats.innerHTML = [
@@ -5412,7 +5465,7 @@
                     <td class="num">${otifFmtQty(employee.cancelled)}</td>
                 </tr>`);
             otifMiniTable('zoneCellEmployees',
-                ['Сотрудник', 'ЛДАП', 'Строк', 'OTIF строк', 'Не-OTIF', 'OTIF, %', 'Ср. опоздание', 'Отменено'],
+                ['Сотрудник', 'ЛДАП', 'Строк', 'OTIF строк', 'Не-OTIF', 'OTIF сотрудника, %', 'Ср. опоздание', 'Отменено'],
                 employeeRows,
                 detail.lines ? 'В этой ячейке нет сотрудников.' : 'Нет данных по выбранной ячейке.');
             if (detail.employeeRows.length > 30) {
@@ -5484,11 +5537,10 @@
             state.empSearch = '';
             state.orderSearch = '';
             state.filters = {
-                dateFrom: '', dateTo: '', store: '', type: '', result: ''
+                dateFrom: '', dateTo: ''
             };
 
-            otifFillFilters(true);
-            otifReadFilters();
+            otifInitPeriod(true);
             otifRecompute();
 
             otifShowLoading(false);
@@ -5563,14 +5615,19 @@
             state.employees = [];
             state.filteredOrders = [];
             state.filteredEmployees = [];
+            state.priorityEmployees = [];
+            state.tableOrders = [];
+            state.tableEmployees = [];
+            state.tableDays = [];
             state.days = [];
             state.totals = null;
+            state.periodTotals = null;
             state.meta = null;
             state.loadedAt = null;
             state.empSearch = '';
             state.orderSearch = '';
             state.filters = {
-                dateFrom: '', dateTo: '', store: '', type: '', result: ''
+                dateFrom: '', dateTo: ''
             };
             state.period = { minKey: '', maxKey: '', days: 0 };
             ['fRangeFrom', 'fRangeTo'].forEach(id => {
@@ -5590,8 +5647,8 @@
             if (notice) notice.classList.remove('active');
             const fileInput = document.getElementById('fileInput');
             if (fileInput) fileInput.value = '';
-            const kpi = document.getElementById('kpiGrid');
-            if (kpi) kpi.innerHTML = '';
+            const summary = document.getElementById('kpiSummary');
+            if (summary) summary.innerHTML = '';
             const priority = document.getElementById('priorityCards');
             if (priority) priority.innerHTML = '';
             const scope = document.getElementById('scopeBar');
@@ -5611,7 +5668,7 @@
         }
 
         function otifInitStickyFilters() {
-            const panel = document.getElementById('filtersPanel');
+            const panel = document.getElementById('periodPanel');
             if (!panel) return;
             let frame = 0;
             const update = () => {
