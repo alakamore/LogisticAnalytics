@@ -1954,6 +1954,24 @@
         </div>
     </div>
 
+    <!-- ===== Карточка ячейки «назначение × тип заказа» ===== -->
+    <div class="modal-overlay" id="typePurposeModal" role="dialog" aria-modal="true" aria-labelledby="typePurposeTitle">
+        <div class="modal-content otif-modal-xl">
+            <div class="modal-header">
+                <h3 id="typePurposeTitle">🏷️ Назначение и тип заказа</h3>
+                <button class="modal-close" onclick="otifCloseTypePurpose()" aria-label="Закрыть">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="profile-meta" id="typePurposeMeta"></div>
+                <div class="stats-grid modal-stats" id="typePurposeStats"></div>
+                <div class="modal-section">
+                    <h4>📦 Заказы ячейки</h4>
+                    <div class="mini-table" id="typePurposeOrders"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         /* =====================================================
            Сервис: OTIF Сотрудников - логика
@@ -3518,6 +3536,71 @@
         }
 
         /**
+         * Подробности ячейки «назначение × тип заказа».
+         * Пустые type/purpose означают итоговую строку, столбец или весь срез.
+         * @param {Array} orders - Заказы текущего среза.
+         * @param {string} type - Тип заказа или пустая строка.
+         * @param {string} purpose - Назначение отзыва или пустая строка.
+         * @returns {Object} Сводка и заказы выбранной ячейки.
+         */
+        function otifBuildTypePurposeCellDetail(orders, type, purpose) {
+            const typeKey = cleanValue(type);
+            const purposeKey = cleanValue(purpose);
+            const list = [];
+            const employeeSet = new Set();
+            let otif = 0;
+            let nonOtif = 0;
+            let lines = 0;
+            let qty = 0;
+            let cancelled = 0;
+            let lateOrders = 0;
+            let delayMinMax = 0;
+
+            for (const order of orders || []) {
+                if (!order) continue;
+                const orderType = cleanValue(order.type) || 'Не указан';
+                const orderPurpose = cleanValue(order.purpose) || 'Не указано';
+                if (typeKey && orderType !== typeKey) continue;
+                if (purposeKey && orderPurpose !== purposeKey) continue;
+
+                list.push(order);
+                if (order.otif) otif++;
+                else nonOtif++;
+                lines += Number(order.lines) || 0;
+                qty += Number(order.qty) || 0;
+                cancelled += Number(order.cancelled) || 0;
+                for (const ldap of Object.keys(order.empStats || {})) employeeSet.add(ldap);
+                const delay = Number(order.delayMin) || 0;
+                if (delay > 0) {
+                    lateOrders++;
+                    if (delay > delayMinMax) delayMinMax = delay;
+                }
+            }
+
+            list.sort((a, b) =>
+                Number(a.otif) - Number(b.otif) ||
+                String(b.dateKey || '').localeCompare(String(a.dateKey || '')) ||
+                String(a.id).localeCompare(String(b.id), 'ru', { numeric: true })
+            );
+
+            return {
+                type: typeKey,
+                purpose: purposeKey,
+                orders: list.length,
+                otif,
+                nonOtif,
+                otifPct: otifPct(otif, list.length),
+                lines,
+                qty,
+                cancelled,
+                employees: employeeSet.size,
+                lateOrders,
+                delayMinMax,
+                list
+            };
+        }
+
+        /**
          * Цвет ячейки тепловой карты не-OTIF: 0% — лучший, >5% — худший.
          * @param {number|null} pct - Доля не-OTIF заказов, %.
          * @returns {string} Класс тона.
@@ -4306,6 +4389,10 @@
             return `data-heat-zone="${escapeHtml(zone || '')}" data-heat-date="${escapeHtml(dateKey || '')}"`;
         }
 
+        function otifTypePurposeCellAttrs(type, purpose) {
+            return `data-tp-type="${escapeHtml(type || '')}" data-tp-purpose="${escapeHtml(purpose || '')}"`;
+        }
+
         /**
          * Ячейка тепловой карты для пересечения зоны и дня.
          * @param {Object|null} cell - Счётчики строк.
@@ -4418,9 +4505,9 @@
                 const cells = row.cells.map(cell => {
                     const tone = otifNonOtifHeatTone(cell.nonOtifPct);
                     const title = cell.orders
-                        ? `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})`
+                        ? `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})\nКлик — подробности`
                         : `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНет заказов`;
-                    return `<td class="heat-tone-${tone}" title="${escapeHtml(title)}">${cell.orders ? otifFmtPct(cell.nonOtifPct) : '—'}</td>`;
+                    return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(cell.type, cell.purpose)} title="${escapeHtml(title)}">${cell.orders ? otifFmtPct(cell.nonOtifPct) : '—'}</td>`;
                 }).join('');
                 const totalTone = otifNonOtifHeatTone(row.nonOtifPct);
                 return `<tr>
@@ -4429,13 +4516,13 @@
                         <span>${otifFmtNumber(row.nonOtif)} из ${otifFmtNumber(row.orders)}</span>
                     </th>
                     ${cells}
-                    <td class="zone-total-cell heat-tone-${totalTone}" title="${escapeHtml(row.purpose)} · итого">${otifFmtPct(row.nonOtifPct)}</td>
+                    <td class="zone-total-cell zone-cell-clickable heat-tone-${totalTone}" ${otifTypePurposeCellAttrs('', row.purpose)} title="${escapeHtml(row.purpose)} · итого · клик — подробности">${otifFmtPct(row.nonOtifPct)}</td>
                 </tr>`;
             }).join('');
 
             const totalCells = data.types.map(type => {
                 const tone = otifNonOtifHeatTone(type.nonOtifPct);
-                return `<td class="heat-tone-${tone}" title="${escapeHtml(type.type)} · итого">${otifFmtPct(type.nonOtifPct)}</td>`;
+                return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(type.type, '')} title="${escapeHtml(type.type)} · итого · клик — подробности">${otifFmtPct(type.nonOtifPct)}</td>`;
             }).join('');
             const totalPct = otifPct(data.totalNonOtif, data.totalOrders);
             const totalRow = `<tr class="zone-total-row">
@@ -4444,7 +4531,7 @@
                     <span>${otifFmtNumber(data.totalNonOtif)} из ${otifFmtNumber(data.totalOrders)}</span>
                 </th>
                 ${totalCells}
-                <td class="zone-total-cell heat-tone-${otifNonOtifHeatTone(totalPct)}">${otifFmtPct(totalPct)}</td>
+                <td class="zone-total-cell zone-cell-clickable heat-tone-${otifNonOtifHeatTone(totalPct)}" ${otifTypePurposeCellAttrs('', '')} title="Все назначения и типы · клик — подробности">${otifFmtPct(totalPct)}</td>
             </tr>`;
 
             el.innerHTML = `<table class="zone-heatmap type-purpose-heatmap" aria-label="Не-OTIF по типу и назначению заказа">
@@ -5040,7 +5127,7 @@
 
         /* ---------- Модалки ---------- */
 
-        const OTIF_MODAL_IDS = Object.freeze(['infoModal', 'employeeModal', 'orderModal', 'zoneCellModal']);
+        const OTIF_MODAL_IDS = Object.freeze(['infoModal', 'employeeModal', 'orderModal', 'zoneCellModal', 'typePurposeModal']);
         const otifModalStack = [];
 
         function otifModalIsOpen(id) {
@@ -5090,6 +5177,7 @@
             if (id === 'employeeModal') otifCloseEmployee();
             else if (id === 'orderModal') otifCloseOrder();
             else if (id === 'zoneCellModal') otifCloseZoneCell();
+            else if (id === 'typePurposeModal') otifCloseTypePurpose();
             else otifCloseModal(id);
         }
 
@@ -5503,6 +5591,82 @@
             otifCloseModal('zoneCellModal');
         }
 
+        /**
+         * Открывает подробности ячейки «назначение × тип заказа».
+         * Пустые type/purpose означают итоговую строку или столбец.
+         * @param {string} type - Тип заказа или пустая строка.
+         * @param {string} purpose - Назначение отзыва или пустая строка.
+         */
+        function otifOpenTypePurposeCell(type, purpose) {
+            const detail = otifBuildTypePurposeCellDetail(state.filteredOrders, type, purpose);
+            const typeLabel = detail.type ? otifCapitalize(detail.type) : 'Все типы';
+            const purposeLabel = detail.purpose ? otifCapitalize(detail.purpose) : 'Все назначения';
+            const periodLabel = otifPeriodLabel(state.filteredOrders || []);
+
+            const title = document.getElementById('typePurposeTitle');
+            if (title) title.textContent = `🏷️ ${purposeLabel} · ${typeLabel}`;
+
+            const meta = document.getElementById('typePurposeMeta');
+            if (meta) {
+                meta.innerHTML = [
+                    `<span class="meta-chip">🏷️ ${escapeHtml(purposeLabel)}</span>`,
+                    `<span class="meta-chip">📦 ${escapeHtml(typeLabel)}</span>`,
+                    `<span class="meta-chip">📅 ${escapeHtml(periodLabel || 'весь период')}</span>`,
+                    `<span class="meta-chip">⚠️ не-OTIF ${otifFmtNumber(detail.nonOtif)} из ${otifFmtNumber(detail.orders)}</span>`
+                ].join('');
+            }
+
+            const stats = document.getElementById('typePurposeStats');
+            if (stats) {
+                if (!detail.orders) {
+                    stats.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:22px;">
+                        <div class="empty-icon">🏷️</div>
+                        <b>Нет заказов в этой ячейке</b>
+                        <div>За выбранные назначение и тип заказов нет.</div>
+                    </div>`;
+                } else {
+                    stats.innerHTML = [
+                        otifModalStat(otifFmtNumber(detail.orders), 'Заказов'),
+                        otifModalStat(otifFmtNumber(detail.nonOtif), 'Не-OTIF заказов'),
+                        otifModalStat(otifFmtNumber(detail.otif), 'OTIF заказов'),
+                        otifModalStat(otifFmtPct(detail.otifPct), 'OTIF заказов, %'),
+                        otifModalStat(otifFmtNumber(detail.lines), 'SKU'),
+                        otifModalStat(otifFmtQty(detail.qty), 'Собрано, шт.'),
+                        otifModalStat(otifFmtNumber(detail.employees), 'Сотрудников'),
+                        otifModalStat(otifFmtNumber(detail.lateOrders), 'Заказов с опозданием'),
+                        otifModalStat(otifFmtMinutes(detail.delayMinMax), 'Макс. опоздание'),
+                        otifModalStat(otifFmtQty(detail.cancelled), 'Отменено, шт.')
+                    ].join('');
+                }
+            }
+
+            const orderRows = detail.list.slice(0, 100).map(order => `
+                <tr class="clickable" data-order="${escapeHtml(order.id)}" onclick="otifOpenOrder(this.dataset.order)">
+                    <td><span class="order-id">${escapeHtml(order.id)}</span></td>
+                    <td>${escapeHtml(otifFormatDateKey(order.dateKey))}</td>
+                    <td>${escapeHtml(order.store || '—')}</td>
+                    <td>${otifEmployeeSummary(order)}</td>
+                    <td class="num">${otifFmtNumber(order.lines)}</td>
+                    <td>${otifReasonBadge(order.reason)}</td>
+                    <td class="num">${otifFmtMinutes(order.delayMin)}</td>
+                    <td class="num">${otifFmtQty(order.cancelled)}</td>
+                </tr>`);
+            otifMiniTable('typePurposeOrders',
+                ['Заказ', 'Дата', 'Магазин', 'Сотрудники', 'SKU', 'Результат', 'Опоздание', 'Отменено'],
+                orderRows, 'В этой ячейке нет заказов.');
+            if (detail.list.length > 100) {
+                const container = document.getElementById('typePurposeOrders');
+                if (container) container.insertAdjacentHTML('beforeend',
+                    `<div class="modal-note">Показаны первые 100 из ${otifFmtNumber(detail.list.length)} заказов.</div>`);
+            }
+
+            otifOpenModal('typePurposeModal');
+        }
+
+        function otifCloseTypePurpose() {
+            otifCloseModal('typePurposeModal');
+        }
+
         function otifToggleInfo() {
             if (otifModalIsOpen('infoModal')) otifCloseInfo();
             else otifOpenModal('infoModal');
@@ -5692,6 +5856,7 @@
                     if (modal.id === 'employeeModal') otifCloseEmployee();
                     else if (modal.id === 'orderModal') otifCloseOrder();
                     else if (modal.id === 'zoneCellModal') otifCloseZoneCell();
+                    else if (modal.id === 'typePurposeModal') otifCloseTypePurpose();
                     else if (modal.id === 'infoModal') otifCloseInfo();
                     else otifCloseModal(modal.id);
                 });
@@ -5708,6 +5873,14 @@
                     const cell = event.target.closest('[data-heat-zone]');
                     if (!cell) return;
                     otifOpenZoneCell(cell.dataset.heatZone, cell.dataset.heatDate);
+                });
+            }
+            const typePurposeHeatmap = document.getElementById('typePurposeHeatmap');
+            if (typePurposeHeatmap) {
+                typePurposeHeatmap.addEventListener('click', event => {
+                    const cell = event.target.closest('[data-tp-type]');
+                    if (!cell) return;
+                    otifOpenTypePurposeCell(cell.dataset.tpType, cell.dataset.tpPurpose);
                 });
             }
             const hist = document.getElementById('periodHist');
