@@ -16,7 +16,7 @@ self.PORTAL_CONFIG = Object.freeze({
             version: '1.0.0',
             icon: '🎯',
             url: 'Services/otif/index.html',
-            desc: 'Анализ OTIF заказов и строк по сотрудникам: своевременность, полнота, причины не-OTIF и динамика по дням.',
+            desc: 'Анализ OTIF заказов и SKU по сотрудникам отдела складских операций: своевременность, полнота, причины не-OTIF и динамика по дням.',
             accent: '#B45309',
             grad: 'linear-gradient(135deg,#FCD34D,#B45309)',
             glow: 'rgba(180,83,9,.45)',

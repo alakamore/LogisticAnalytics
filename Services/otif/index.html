@@ -1570,7 +1570,7 @@
         <div class="header" data-service-header
             data-icon="🎯" data-title="OTIF" data-accent="Сотрудников"
             data-version-service="otif"
-            data-subtitle="Анализ On Time In Full сборок по заказам и сотрудникам"></div>
+            data-subtitle="Анализ On Time In Full сборок по заказам и сотрудникам отдела складских операций"></div>
 
         <div class="data-notice" id="dataNotice">
             <div class="data-notice-text">
@@ -1582,7 +1582,7 @@
 
         <div class="upload-section" id="uploadSection">
             <h2>Загрузите файл «OTIF.xlsx»</h2>
-            <div class="upload-sub">Выгрузка Power BI по OTIF: заказы, строки, сотрудники и время завершения сборки</div>
+            <div class="upload-sub">Выгрузка Power BI по OTIF: заказы, SKU, сотрудники и время завершения сборки</div>
             <div class="upload-area" id="uploadArea" role="button" tabindex="0" aria-label="Загрузить файл OTIF.xlsx">
                 <div class="upload-icon">🎯</div>
                 <div class="upload-text">Перетащите файл .xlsx сюда</div>
@@ -1613,8 +1613,6 @@
                                 onclick="otifApplyPeriodPreset('7')">7 дней</button>
                             <button type="button" class="period-btn" data-period-preset="30"
                                 onclick="otifApplyPeriodPreset('30')">30 дней</button>
-                            <button type="button" class="period-btn" data-period-preset="month"
-                                onclick="otifApplyPeriodPreset('month')">Этот месяц</button>
                         </div>
                     </div>
                     <div class="period-slider">
@@ -1665,7 +1663,7 @@
                                 <span class="legend-chip heat-tone-mid"></span><span>95–98%</span>
                                 <span class="legend-chip heat-tone-good"></span><span>98–99,5%</span>
                                 <span class="legend-chip heat-tone-best"></span><span>≥ 99,5%</span>
-                                <span class="legend-chip heat-tone-empty"></span><span>нет строк</span>
+                                <span class="legend-chip heat-tone-empty"></span><span>нет SKU</span>
                             </div>
                         </div>
                         <div class="zone-heatmap-scroll" id="zoneHeatmap"></div>
@@ -1731,17 +1729,19 @@
                                 <th data-emp-sort="name" onclick="otifSortEmployees('name')">👤 Сотрудник <span class="sort-indicator">⬍</span></th>
                                 <th data-emp-sort="unit" onclick="otifSortEmployees('unit')">Подразделение <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="orders" onclick="otifSortEmployees('orders')">Заказы <span class="sort-indicator">⬍</span></th>
-                                <th class="num" data-emp-sort="lines" onclick="otifSortEmployees('lines')">Строк <span class="sort-indicator">⬍</span></th>
+                                <th class="num" data-emp-sort="lines" onclick="otifSortEmployees('lines')">SKU <span class="sort-indicator">⬍</span></th>
+                                <th class="num" data-emp-sort="qty" onclick="otifSortEmployees('qty')"
+                                    title="Сумма собранного количества по SKU сотрудника, шт.">Собрано, шт. <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="problemLines" onclick="otifSortEmployees('problemLines')"
-                                    title="Собственные строки сотрудника с OTIF = 0">Не-OTIF строк <span class="sort-indicator">⬍</span></th>
+                                    title="Собственные SKU сотрудника с OTIF = 0">Не-OTIF SKU <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="otifAvgPct" onclick="otifSortEmployees('otifAvgPct')"
-                                    title="Среднее долей собственных строк сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Не равна OTIF его заказов.">OTIF сотрудника <span class="sort-indicator">⬍</span></th>
+                                    title="Среднее долей собственных SKU сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Не равна OTIF его заказов.">OTIF сотрудника <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="onTimeLinePct" onclick="otifSortEmployees('onTimeLinePct')"
-                                    title="Доля собственных строк сотрудника с OnTime = 1 (колонка OnTime отчёта)">OnTime строк <span class="sort-indicator">⬍</span></th>
+                                    title="Доля собственных SKU сотрудника с OnTime = 1 (колонка OnTime отчёта)">OnTime SKU <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="inFullLinePct" onclick="otifSortEmployees('inFullLinePct')"
-                                    title="Доля собственных строк сотрудника с InFull = 1 (колонка InFull отчёта)">InFull строк <span class="sort-indicator">⬍</span></th>
+                                    title="Доля собственных SKU сотрудника с InFull = 1 (колонка InFull отчёта)">InFull SKU <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="avgDelayMin" onclick="otifSortEmployees('avgDelayMin')"
-                                    title="Среднее опоздание собственных строк сотрудника">Ср. опоздание <span class="sort-indicator">⬍</span></th>
+                                    title="Среднее опоздание собственных SKU сотрудника">Ср. опоздание <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-emp-sort="cancelled" onclick="otifSortEmployees('cancelled')">Отменено <span class="sort-indicator">⬍</span></th>
                             </tr>
                         </thead>
@@ -1772,13 +1772,13 @@
                                 <th data-order-sort="dateKey" onclick="otifSortOrders('dateKey')">Дата <span class="sort-indicator">⬍</span></th>
                                 <th data-order-sort="store" onclick="otifSortOrders('store')">Магазин <span class="sort-indicator">⬍</span></th>
                                 <th data-order-sort="type" onclick="otifSortOrders('type')">Тип <span class="sort-indicator">⬍</span></th>
-                                <th class="num" data-order-sort="lines" onclick="otifSortOrders('lines')">Строк <span class="sort-indicator">⬍</span></th>
+                                <th class="num" data-order-sort="lines" onclick="otifSortOrders('lines')">SKU <span class="sort-indicator">⬍</span></th>
                                 <th>Сотрудники</th>
                                 <th data-order-sort="reason" onclick="otifSortOrders('reason')">Результат <span class="sort-indicator">⬍</span></th>
                                 <th>OnTime</th>
                                 <th>InFull</th>
                                 <th class="num" data-order-sort="delayMin" onclick="otifSortOrders('delayMin')"
-                                    title="Максимальное опоздание строки заказа относительно планового времени завершения">Опоздание <span class="sort-indicator">⬍</span></th>
+                                    title="Максимальное опоздание SKU заказа относительно планового времени завершения">Опоздание <span class="sort-indicator">⬍</span></th>
                                 <th class="num" data-order-sort="cancelled" onclick="otifSortOrders('cancelled')">Отменено <span class="sort-indicator">⬍</span></th>
                             </tr>
                         </thead>
@@ -1810,7 +1810,7 @@
                                 <th class="num">OnTime, %</th>
                                 <th class="num">InFull, %</th>
                                 <th class="num">Ср. опоздание</th>
-                                <th class="num">Строк</th>
+                                <th class="num">SKU</th>
                                 <th class="num">Отказы (ОТКАЗ), шт.</th>
                                 <th class="num">Частичные сборки, шт.</th>
                                 <th class="num">Опоздание</th>
@@ -1841,7 +1841,7 @@
                 <div class="info-section">
                     <h4>📥 Как загрузить данные</h4>
                     <ol>
-                        <li>Откройте отчёт <b>OTIF</b> в Power BI.</li>
+                        <li>Откройте отчёт <b>Внутренний OTIF</b> в Power BI на вкладке <b>data</b>.</li>
                         <li>Экспортируйте таблицу в Excel: меню таблицы → <b>Экспортировать данные</b> → .xlsx.</li>
                         <li>Перетащите файл в область загрузки — заголовки сервис найдёт сам.</li>
                     </ol>
@@ -1851,17 +1851,17 @@
                     <div class="info-card">
                         <div class="info-card-icon">👥</div>
                         <h5>OTIF сотрудника</h5>
-                        <p>Среднее долей собственных строк сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Это метрика его строк, а не OTIF заказов.</p>
+                        <p>Среднее долей собственных SKU сотрудника с OnTime = 1 и InFull = 1: (OnTime % + InFull %) / 2. Это метрика его SKU, а не OTIF заказов.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">📦</div>
                         <h5>OTIF заказов</h5>
-                        <p>Заказ считается OTIF, только если все его строки имеют OTIF = 1. Показывается на вкладке «Заказы» и в общих срезах; к OTIF сотрудника не прибавляется.</p>
+                        <p>Заказ считается OTIF, только если все его SKU имеют OTIF = 1. Показывается на вкладке «Заказы» и в общих срезах; к OTIF сотрудника не прибавляется.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">⏱️</div>
                         <h5>Опоздания и отмены</h5>
-                        <p>Опоздание — разница между фактом и планом завершения строки. Отказы «ОТКАЗ» и частичные сборки показаны отдельно.</p>
+                        <p>Опоздание — разница между фактом и планом завершения SKU. Отказы «ОТКАЗ» и частичные сборки показаны отдельно.</p>
                     </div>
                     <div class="info-card">
                         <div class="info-card-icon">💾</div>
@@ -1873,9 +1873,6 @@
                 <h5 class="important-header">⚠️ Важно знать</h5>
                 <div class="warning-box">
                     <p><b>Данные не отправляются на сервер.</b> Отчёт обрабатывается и хранится только в браузере. Кнопка «Очистить» удаляет сохранённый отчёт из IndexedDB.</p>
-                </div>
-                <div class="warning-box">
-                    <p>Ориентир <b>98%</b> — справочный, а не официальный норматив. В анализ включён только «отдел складских операций цепи поставок», остальные подразделения не участвуют. Строка отчёта — это артикул (SKU).</p>
                 </div>
             </div>
         </div>
@@ -1892,7 +1889,7 @@
                 <div class="profile-meta" id="empModalMeta"></div>
                 <div class="stats-grid modal-stats" id="empModalStats"></div>
                 <div class="modal-section">
-                    <h4>📈 Строки и OTIF сотрудника по дням</h4>
+                    <h4>📈 SKU и OTIF сотрудника по дням</h4>
                     <div class="modal-chart-wrap"><canvas id="empModalChart"></canvas></div>
                 </div>
                 <div class="modal-grid">
@@ -1906,7 +1903,7 @@
                     </div>
                 </div>
                 <div class="modal-section">
-                    <h4>⚠️ Заказы с не-OTIF строками</h4>
+                    <h4>⚠️ Заказы с не-OTIF SKU</h4>
                     <div class="mini-table" id="empModalProblems"></div>
                 </div>
             </div>
@@ -1928,7 +1925,7 @@
                     <div class="mini-table" id="orderModalEmployees"></div>
                 </div>
                 <div class="modal-section">
-                    <h4>🧾 Строки заказа</h4>
+                    <h4>🧾 SKU заказа</h4>
                     <div class="mini-table" id="orderModalLines"></div>
                 </div>
             </div>
@@ -1950,7 +1947,7 @@
                     <div class="mini-table" id="zoneCellEmployees"></div>
                 </div>
                 <div class="modal-section">
-                    <h4>⚠️ Проблемные строки</h4>
+                    <h4>⚠️ Проблемные SKU</h4>
                     <div class="mini-table" id="zoneCellProblems"></div>
                 </div>
             </div>
@@ -2431,7 +2428,7 @@
                 ? options.headerRow
                 : otifFindHeaderRow(rows);
             if (headerRow < 0 || !Array.isArray(rows[headerRow])) {
-                throw new Error('Не найдена строка заголовков. Ожидались колонки OTIF, OnTime, InFull и № заказа');
+                throw new Error('Не найдены заголовки таблицы. Ожидались колонки OTIF, OnTime, InFull и № заказа');
             }
             const validation = otifValidateHeaders(rows[headerRow]);
             if (!validation.ok) {
@@ -2489,12 +2486,12 @@
             }
 
             if (records.length === 0) {
-                throw new Error('В файле не найдено строк с номером заказа');
+                throw new Error('В файле не найдено записей с номером заказа');
             }
 
             const scopedRecords = otifScopeRecords(records);
             if (scopedRecords.length === 0) {
-                throw new Error('В файле нет строк отдела складских операций цепи поставок');
+                throw new Error('В файле нет записей отдела складских операций цепи поставок');
             }
 
             return {
@@ -3993,7 +3990,7 @@
                 otifKpiCard(
                     otifFmtPct(kpi.employeeOtifPct),
                     'Общий OTIF сотрудников',
-                    `мин ${otifFmtPct(kpi.employeeMinPct)} · макс ${otifFmtPct(kpi.employeeMaxPct)} · ${otifFmtNumber(totals.employeeLines)} ${otifPlural(totals.employeeLines, 'строка', 'строки', 'строк')}`,
+                    `мин ${otifFmtPct(kpi.employeeMinPct)} · макс ${otifFmtPct(kpi.employeeMaxPct)} · ${otifFmtNumber(totals.employeeLines)} SKU`,
                     'kpi-neutral'
                 ),
                 otifKpiCard(
@@ -4039,8 +4036,7 @@
                 const pct = Number.isFinite(employeeOtif)
                     ? Math.max(0, Math.min(100, employeeOtif))
                     : 0;
-                const problems = otifPlural(employee.problemLines,
-                    'не-OTIF строка', 'не-OTIF строки', 'не-OTIF строк');
+                const problems = `${otifFmtNumber(employee.problemLines)} не-OTIF SKU`;
                 const unit = employee.unit || 'Без подразделения';
                 const displayName = cleanValue(employee.name) || otifEmployeeName(employee);
                 return `<button type="button" class="top-card tone-${tone}"
@@ -4054,7 +4050,7 @@
                     <span class="priority-name">${escapeHtml(displayName)}</span>
                     <span class="priority-metric"><span>OTIF сотрудника</span><b>${otifFmtPct(employee.otifAvgPct)}</b></span>
                     <span class="priority-bar" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></span>
-                    <span class="priority-zone"><b>${otifFmtNumber(employee.problemLines)}</b> ${problems} из ${otifFmtNumber(employee.lines)}</span>
+                    <span class="priority-zone">${problems} из ${otifFmtNumber(employee.lines)}</span>
                 </button>`;
             }).join('');
         }
@@ -4146,7 +4142,7 @@
             }
 
             if (pageData.length === 0) {
-                body.innerHTML = `<tr><td colspan="10"><div class="empty-state">
+                body.innerHTML = `<tr><td colspan="11"><div class="empty-state">
                     <div class="empty-icon">👥</div>
                     <b>Сотрудники не найдены</b>
                     <div>Измените поиск или выберите другой период.</div>
@@ -4161,6 +4157,7 @@
                         <td class="muted unit-cell" title="${escapeHtml(employee.unit || '')}">${escapeHtml(employee.unit || '—')}</td>
                         <td class="num"><b>${otifFmtNumber(employee.orders)}</b></td>
                         <td class="num">${otifFmtNumber(employee.lines)}</td>
+                        <td class="num">${otifFmtQty(employee.qty)}</td>
                         <td class="num">${employee.problemLines
                             ? `<span class="problem-count">${otifFmtNumber(employee.problemLines)}</span>`
                             : '<span class="muted">0</span>'}</td>
@@ -4168,9 +4165,9 @@
                         <td class="num">${otifPctCell(employee.onTimeLinePct)}</td>
                         <td class="num">${otifPctCell(employee.inFullLinePct)}</td>
                         <td class="num" title="${employee.lateLines
-                            ? `${otifFmtNumber(employee.lateLines)} строк с опозданием · макс ${otifFmtMinutes(employee.delayMinMax)}`
+                            ? `${otifFmtNumber(employee.lateLines)} SKU с опозданием · макс ${otifFmtMinutes(employee.delayMinMax)}`
                             : 'Опозданий нет'}">${otifFmtMinutes(employee.avgDelayMin)}</td>
-                        <td class="num" title="Отказы (ОТКАЗ): ${otifFmtQty(employee.refusedQty)} шт. / ${otifFmtNumber(employee.refusedLines)} строк; частичные сборки: ${otifFmtQty(employee.partialCancelQty)} шт. / ${otifFmtNumber(employee.partialCancelLines)} строк">${otifFmtQty(employee.cancelled)}</td>
+                        <td class="num" title="Отказы (ОТКАЗ): ${otifFmtQty(employee.refusedQty)} шт. / ${otifFmtNumber(employee.refusedLines)} SKU; частичные сборки: ${otifFmtQty(employee.partialCancelQty)} шт. / ${otifFmtNumber(employee.partialCancelLines)} SKU">${otifFmtQty(employee.cancelled)}</td>
                     </tr>
                 `).join('');
             }
@@ -4238,8 +4235,7 @@
             const countEl = document.getElementById('orderCountInfo');
             if (countEl) {
                 const ordersLabel = otifPlural(list.length, 'заказ', 'заказа', 'заказов');
-                const linesLabel = otifPlural(lineCount, 'строка', 'строки', 'строк');
-                countEl.textContent = `${otifFmtNumber(list.length)} ${ordersLabel} · ${otifFmtNumber(lineCount)} ${linesLabel}`;
+                countEl.textContent = `${otifFmtNumber(list.length)} ${ordersLabel} · ${otifFmtNumber(lineCount)} SKU`;
             }
 
             if (pageData.length === 0) {
@@ -4264,9 +4260,9 @@
                         <td>${otifFmtBool(order.onTime)}</td>
                         <td>${otifFmtBool(order.inFull)}</td>
                         <td class="num" title="${order.delayLines
-                            ? `${otifFmtNumber(order.delayLines)} строк с опозданием`
+                            ? `${otifFmtNumber(order.delayLines)} SKU с опозданием`
                             : 'Опозданий нет'}">${otifFmtMinutes(order.delayMin)}</td>
-                        <td class="num" title="Отказы (ОТКАЗ): ${otifFmtQty(order.refusedQty)} шт. / ${otifFmtNumber(order.refusedLines)} строк; частичные сборки: ${otifFmtQty(order.partialCancelQty)} шт. / ${otifFmtNumber(order.partialCancelLines)} строк">${otifFmtQty(order.cancelled)}</td>
+                        <td class="num" title="Отказы (ОТКАЗ): ${otifFmtQty(order.refusedQty)} шт. / ${otifFmtNumber(order.refusedLines)} SKU; частичные сборки: ${otifFmtQty(order.partialCancelQty)} шт. / ${otifFmtNumber(order.partialCancelLines)} SKU">${otifFmtQty(order.cancelled)}</td>
                     </tr>
                 `).join('');
             }
@@ -4322,7 +4318,7 @@
             const zoneLabel = zone || 'Все зоны';
             const attrs = otifZoneCellAttrs(zone, dateKey);
             if (!cell || !cell.lines) {
-                const emptyTitle = `${zoneLabel} · ${dateLabel}: нет строк`;
+                const emptyTitle = `${zoneLabel} · ${dateLabel}: нет SKU`;
                 return `<td class="heat-tone-empty zone-cell-clickable" ${attrs} title="${escapeHtml(emptyTitle)}">—</td>`;
             }
             const pct = otifPct(cell.otifLines, cell.lines);
@@ -4363,11 +4359,11 @@
                 const cells = data.days.map(day =>
                     otifZoneHeatCell(zone.days.get(day.dateKey), zone.zone, day.dateKey, day.labelFull)
                 ).join('');
-                const linesLabel = otifPlural(zone.lines, 'строка', 'строки', 'строк');
+                const linesLabel = `${otifFmtNumber(zone.lines)} SKU`;
                 return `<tr>
                     <th class="zone-row-head" scope="row" title="${escapeHtml(zone.zone)}">
                         <b>${escapeHtml(zone.zone)}</b>
-                        <span>${otifFmtNumber(zone.lines)} ${linesLabel}</span>
+                        <span>${linesLabel}</span>
                     </th>
                     ${cells}
                     ${otifZoneTotalCell(zone.lines, zone.otifLines, `${zone.zone} · итого`, zone.zone, '')}
@@ -4377,11 +4373,11 @@
             const totalCells = data.dayTotals.map(day =>
                 otifZoneHeatCell(day, '', day.dateKey, day.labelFull)
             ).join('');
-            const totalLinesLabel = otifPlural(data.totals.lines, 'строка', 'строки', 'строк');
+            const totalLinesLabel = `${otifFmtNumber(data.totals.lines)} SKU`;
             const totalRow = `<tr class="zone-total-row">
                 <th class="zone-row-head" scope="row">
                     <b>Все зоны</b>
-                    <span>${otifFmtNumber(data.totals.lines)} ${totalLinesLabel}</span>
+                    <span>${totalLinesLabel}</span>
                 </th>
                 ${totalCells}
                 ${otifZoneTotalCell(data.totals.lines, data.totals.otifLines, 'Все зоны · итого', '', '')}
@@ -4490,8 +4486,8 @@
                             ? `${otifFmtNumber(day.delayOrders)} заказов · макс ${otifFmtMinutes(day.delayMinMax)}`
                             : 'Опозданий нет'}">${otifFmtMinutes(day.avgDelayMin)}</td>
                         <td class="num">${otifFmtNumber(day.lines)}</td>
-                        <td class="num" title="${otifFmtNumber(day.refusedLines)} строк · ${otifFmtNumber(day.refusedOrders)} заказов">${otifFmtQty(day.refusedQty)}</td>
-                        <td class="num" title="${otifFmtNumber(day.partialCancelLines)} строк · ${otifFmtNumber(day.partialCancelOrders)} заказов">${otifFmtQty(day.partialCancelQty)}</td>
+                        <td class="num" title="${otifFmtNumber(day.refusedLines)} SKU · ${otifFmtNumber(day.refusedOrders)} заказов">${otifFmtQty(day.refusedQty)}</td>
+                        <td class="num" title="${otifFmtNumber(day.partialCancelLines)} SKU · ${otifFmtNumber(day.partialCancelOrders)} заказов">${otifFmtQty(day.partialCancelQty)}</td>
                         <td class="num">${otifFmtNumber(day.late)}</td>
                         <td class="num">${otifFmtNumber(day.incomplete)}</td>
                         <td class="num">${otifFmtNumber(day.both)}</td>
@@ -4514,12 +4510,12 @@
 
         function otifBuildEmployeeExportRows(employees) {
             const rows = [[
-                'ФИО', 'ЛДАП', 'Подразделение', 'Заказы', 'Строк',
-                'Не-OTIF строк', 'OTIF сотрудника, %',
-                'OnTime строк, %', 'InFull строк, %', 'Отменено, шт.',
-                'Отказы (ОТКАЗ), шт.', 'Строк с отказом',
-                'Частичные сборки, шт.', 'Строк с частичной сборкой',
-                'Строк с опозданием', 'Ср. опоздание, мин', 'Макс. опоздание, мин'
+                'ФИО', 'ЛДАП', 'Подразделение', 'Заказы', 'SKU', 'Собрано, шт.',
+                'Не-OTIF SKU', 'OTIF сотрудника, %',
+                'OnTime SKU, %', 'InFull SKU, %', 'Отменено, шт.',
+                'Отказы (ОТКАЗ), шт.', 'SKU с отказом',
+                'Частичные сборки, шт.', 'SKU с частичной сборкой',
+                'SKU с опозданием', 'Ср. опоздание, мин', 'Макс. опоздание, мин'
             ]];
             for (const employee of employees) {
                 rows.push([
@@ -4528,6 +4524,7 @@
                     employee.unit,
                     employee.orders,
                     employee.lines,
+                    employee.qty,
                     employee.problemLines,
                     otifRound(employee.otifAvgPct),
                     otifRound(employee.onTimeLinePct),
@@ -4548,10 +4545,10 @@
         function otifBuildOrderExportRows(orders) {
             const rows = [[
                 '№ заказа', 'Дата', 'Магазин', 'Тип заказа', 'Назначение',
-                'Строк', 'Сотрудники', 'Результат', 'OnTime', 'InFull', 'OTIF',
-                'Отменено, шт.', 'Отказы (ОТКАЗ), шт.', 'Строк с отказом',
-                'Частичные сборки, шт.', 'Строк с частичной сборкой',
-                'Строк с опозданием', 'Опоздание, мин'
+                'SKU', 'Сотрудники', 'Результат', 'OnTime', 'InFull', 'OTIF',
+                'Отменено, шт.', 'Отказы (ОТКАЗ), шт.', 'SKU с отказом',
+                'Частичные сборки, шт.', 'SKU с частичной сборкой',
+                'SKU с опозданием', 'Опоздание, мин'
             ]];
             for (const order of orders) {
                 rows.push([
@@ -4581,8 +4578,8 @@
         function otifBuildDayExportRows(days) {
             const rows = [[
                 'Дата', 'Заказы', 'OTIF', 'OTIF, %', 'OnTime, %', 'InFull, %',
-                'Строк', 'Отказы (ОТКАЗ), шт.', 'Строк с отказом', 'Заказов с отказом',
-                'Частичные сборки, шт.', 'Строк с частичной сборкой',
+                'SKU', 'Отказы (ОТКАЗ), шт.', 'SKU с отказом', 'Заказов с отказом',
+                'Частичные сборки, шт.', 'SKU с частичной сборкой',
                 'Опоздание', 'Частичные заказы', 'Оба',
                 'Ср. опоздание, мин', 'Макс. опоздание, мин'
             ]];
@@ -4985,7 +4982,7 @@
             const days = otifBuildEmployeeDaySeries(ldap, orders);
             if (days.length === 0) {
                 otifDestroyChart('empModalChart');
-                otifSetChartEmpty('empModalChart', 'Нет строк сотрудника за выбранный период');
+                otifSetChartEmpty('empModalChart', 'Нет SKU сотрудника за выбранный период');
                 return;
             }
             otifCreateChart('empModalChart', 'empModalChart', {
@@ -4994,7 +4991,7 @@
                     labels: days.map(day => day.label),
                     datasets: [
                         {
-                            label: 'Все строки',
+                            label: 'Все SKU',
                             data: days.map(day => day.lines),
                             backgroundColor: 'rgba(37, 99, 235, .55)',
                             borderColor: OTIF_CHART_COLORS.blue,
@@ -5003,7 +5000,7 @@
                             yAxisID: 'y'
                         },
                         {
-                            label: 'Не-OTIF строки',
+                            label: 'Не-OTIF SKU',
                             data: days.map(day => day.problemLines),
                             backgroundColor: 'rgba(220, 38, 38, .72)',
                             borderColor: OTIF_CHART_COLORS.red,
@@ -5034,7 +5031,7 @@
                             grid: { display: false },
                             ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } }
                         },
-                        y: otifCountScale('Строки'),
+                        y: otifCountScale('SKU'),
                         y1: otifPercentScale()
                     }
                 }
@@ -5158,8 +5155,8 @@
                     <td class="num">${otifPctCell(pct)}</td>
                 </tr>`;
             });
-            otifMiniTable('empModalZones', ['Зона', 'Строк', 'Кол-во', 'OTIF, %'], rows,
-                'Нет строк сотрудника за выбранный период.');
+            otifMiniTable('empModalZones', ['Зона', 'SKU', 'Собрано, шт.', 'OTIF, %'], rows,
+                'Нет SKU сотрудника за выбранный период.');
         }
 
         /**
@@ -5203,9 +5200,9 @@
                 <thead><tr>
                     ${head('id', 'Заказ')}
                     ${head('dateKey', 'Дата')}
-                    ${head('lines', 'Строки', 'num')}
-                    ${head('problemLines', 'Не-OTIF строк', 'num')}
-                    ${head('otifPct', 'OTIF строк', 'num')}
+                    ${head('lines', 'SKU', 'num')}
+                    ${head('problemLines', 'Не-OTIF SKU', 'num')}
+                    ${head('otifPct', 'OTIF SKU', 'num')}
                 </tr></thead>
                 <tbody>${sorted.map(row => `
                     <tr class="clickable" data-order="${escapeHtml(row.id)}"
@@ -5249,7 +5246,7 @@
             const meta = document.getElementById('empModalMeta');
             if (meta) {
                 const chips = [
-                    `<span class="meta-chip">🆔 ${escapeHtml(employee.ldap)}</span>`,
+                    `<span class="meta-chip">LDAP ${escapeHtml(employee.ldap)}</span>`,
                     employee.unit ? `<span class="meta-chip">🏢 ${escapeHtml(employee.unit)}</span>` : '',
                     `<span class="meta-chip">📅 ${escapeHtml(otifPeriodLabel(orders))}</span>`,
                     `<span class="meta-chip gold">🎯 ориентир ${OTIF_TARGET}%</span>`
@@ -5261,15 +5258,16 @@
             if (stats) {
                 stats.innerHTML = [
                     otifModalStat(otifFmtNumber(employee.orders), 'Заказы'),
-                    otifModalStat(otifFmtNumber(employee.lines), 'Строк'),
+                    otifModalStat(otifFmtNumber(employee.lines), 'SKU'),
+                    otifModalStat(otifFmtQty(employee.qty), 'Собрано, шт.'),
                     otifModalStat(otifFmtPct(employee.otifAvgPct), 'OTIF сотрудника'),
-                    otifModalStat(otifFmtNumber(employee.problemLines), 'Не-OTIF строк'),
-                    otifModalStat(otifFmtPct(employee.onTimeLinePct), 'OnTime строк'),
-                    otifModalStat(otifFmtPct(employee.inFullLinePct), 'InFull строк'),
+                    otifModalStat(otifFmtNumber(employee.problemLines), 'Не-OTIF SKU'),
+                    otifModalStat(otifFmtPct(employee.onTimeLinePct), 'OnTime SKU'),
+                    otifModalStat(otifFmtPct(employee.inFullLinePct), 'InFull SKU'),
                     otifModalStat(otifFmtQty(employee.refusedQty),
-                        `Отказы (ОТКАЗ), шт. (${otifFmtNumber(employee.refusedLines)} ${otifPlural(employee.refusedLines, 'строка', 'строки', 'строк')})`),
+                        `Отказы (ОТКАЗ), шт. (${otifFmtNumber(employee.refusedLines)} SKU)`),
                     otifModalStat(otifFmtQty(employee.partialCancelQty),
-                        `Частичные сборки, шт. (${otifFmtNumber(employee.partialCancelLines)} ${otifPlural(employee.partialCancelLines, 'строка', 'строки', 'строк')})`)
+                        `Частичные сборки, шт. (${otifFmtNumber(employee.partialCancelLines)} SKU)`)
                 ].join('');
             }
 
@@ -5289,12 +5287,12 @@
                         <td class="num">${otifPctCell(otifPct(own.otifLines, own.lines))}</td>
                     </tr>`;
             });
-            otifMiniTable('empModalProblems', ['Заказ', 'Дата', 'Строки', 'Не-OTIF строк', 'OTIF строк'], problemRows,
-                'У сотрудника нет заказов с не-OTIF строками за выбранный период.');
+            otifMiniTable('empModalProblems', ['Заказ', 'Дата', 'SKU', 'Не-OTIF SKU', 'OTIF SKU'], problemRows,
+                'У сотрудника нет заказов с не-OTIF SKU за выбранный период.');
             if (problems.length > 40) {
                 const container = document.getElementById('empModalProblems');
                 if (container) container.insertAdjacentHTML('beforeend',
-                    `<div class="modal-note">Показаны первые 40 из ${otifFmtNumber(problems.length)} заказов с не-OTIF строками.</div>`);
+                    `<div class="modal-note">Показаны первые 40 из ${otifFmtNumber(problems.length)} заказов с не-OTIF SKU.</div>`);
             }
 
             otifOpenModal('employeeModal');
@@ -5336,7 +5334,7 @@
             const stats = document.getElementById('orderModalStats');
             if (stats) {
                 stats.innerHTML = [
-                    otifModalStat(otifFmtNumber(order.lines), 'Строк'),
+                    otifModalStat(otifFmtNumber(order.lines), 'SKU'),
                     otifModalStat(otifFmtNumber(order.employeeCount), 'Сотрудников'),
                     otifModalStat(order.otif ? '✅' : '⚠️', 'OTIF заказа'),
                     otifModalStat(order.onTime ? '✅' : '❌', 'OnTime'),
@@ -5344,9 +5342,9 @@
                     otifModalStat(otifFmtMinutes(order.delayMin), 'Опоздание'),
                     otifModalStat(otifFmtQty(order.qty), 'Собрано, шт.'),
                     otifModalStat(otifFmtQty(order.refusedQty),
-                        `Отказы (ОТКАЗ), шт. (${otifFmtNumber(order.refusedLines)} ${otifPlural(order.refusedLines, 'строка', 'строки', 'строк')})`),
+                        `Отказы (ОТКАЗ), шт. (${otifFmtNumber(order.refusedLines)} SKU)`),
                     otifModalStat(otifFmtQty(order.partialCancelQty),
-                        `Частичные сборки, шт. (${otifFmtNumber(order.partialCancelLines)} ${otifPlural(order.partialCancelLines, 'строка', 'строки', 'строк')})`)
+                        `Частичные сборки, шт. (${otifFmtNumber(order.partialCancelLines)} SKU)`)
                 ].join('');
             }
 
@@ -5366,7 +5364,7 @@
                         <td class="num">${otifFmtQty(employee.cancelled)}</td>
                     </tr>`);
             otifMiniTable('orderModalEmployees',
-                ['Сотрудник', 'ЛДАП', 'Подразделение', 'Строк', 'OTIF сотрудника', 'Опоздание', 'Отменено'],
+                ['Сотрудник', 'ЛДАП', 'Подразделение', 'SKU', 'OTIF сотрудника', 'Опоздание', 'Отменено'],
                 employeeRows, 'В заказе нет сотрудников.');
 
             const lineRows = lines.map(line => `
@@ -5385,8 +5383,8 @@
                     <td>${escapeHtml(line.status || '—')}</td>
                 </tr>`);
             otifMiniTable('orderModalLines',
-                ['Сборка', 'Артикул', 'Наименование', 'Зона', 'Кол-во', 'Отменено', 'Сотрудник', 'Опоздание', 'Признаки', 'Статус'],
-                lineRows, 'В заказе нет строк.');
+                ['Сборка', 'Артикул', 'Наименование', 'Зона', 'Собрано, шт.', 'Отменено', 'Сотрудник', 'Опоздание', 'Признаки', 'Статус'],
+                lineRows, 'В заказе нет SKU.');
 
             otifOpenModal('orderModal');
         }
@@ -5432,20 +5430,20 @@
                 if (!detail.lines) {
                     stats.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:22px;">
                         <div class="empty-icon">🗺️</div>
-                        <b>Нет строк в этой ячейке</b>
-                        <div>За выбранные зону и дату строк нет.</div>
+                        <b>Нет SKU в этой ячейке</b>
+                        <div>За выбранные зону и дату SKU нет.</div>
                     </div>`;
                 } else {
                     stats.innerHTML = [
-                        otifModalStat(otifFmtNumber(detail.lines), 'Строк'),
-                        otifModalStat(otifFmtNumber(detail.otifLines), 'OTIF строк'),
+                        otifModalStat(otifFmtNumber(detail.lines), 'SKU'),
+                        otifModalStat(otifFmtNumber(detail.otifLines), 'OTIF SKU'),
                         otifModalStat(otifFmtPct(detail.otifPct), 'OTIF, %'),
-                        otifModalStat(otifFmtNumber(detail.problemLines), 'Не-OTIF строк'),
+                        otifModalStat(otifFmtNumber(detail.problemLines), 'Не-OTIF SKU'),
                         otifModalStat(otifFmtNumber(detail.orders), 'Заказов'),
                         otifModalStat(otifFmtNumber(detail.employees), 'Сотрудников'),
                         otifModalStat(otifFmtQty(detail.qty), 'Собрано, шт.'),
                         otifModalStat(otifFmtQty(detail.cancelled), 'Отменено, шт.'),
-                        otifModalStat(otifFmtNumber(detail.lateLines), 'Строк с опозданием'),
+                        otifModalStat(otifFmtNumber(detail.lateLines), 'SKU с опозданием'),
                         otifModalStat(otifFmtMinutes(detail.delayMinMax), 'Макс. опоздание')
                     ].join('');
                 }
@@ -5465,7 +5463,7 @@
                     <td class="num">${otifFmtQty(employee.cancelled)}</td>
                 </tr>`);
             otifMiniTable('zoneCellEmployees',
-                ['Сотрудник', 'ЛДАП', 'Строк', 'OTIF строк', 'Не-OTIF', 'OTIF сотрудника, %', 'Ср. опоздание', 'Отменено'],
+                ['Сотрудник', 'ЛДАП', 'SKU', 'OTIF SKU', 'Не-OTIF', 'OTIF сотрудника, %', 'Ср. опоздание', 'Отменено'],
                 employeeRows,
                 detail.lines ? 'В этой ячейке нет сотрудников.' : 'Нет данных по выбранной ячейке.');
             if (detail.employeeRows.length > 30) {
@@ -5489,13 +5487,13 @@
                     <td>${escapeHtml(line.status || '—')}</td>
                 </tr>`);
             otifMiniTable('zoneCellProblems',
-                ['Заказ', 'Дата', 'Сборка', 'Артикул', 'Наименование', 'Сотрудник', 'Кол-во', 'Отменено', 'Опоздание', 'Признаки', 'Статус'],
+                ['Заказ', 'Дата', 'Сборка', 'Артикул', 'Наименование', 'Сотрудник', 'Собрано, шт.', 'Отменено', 'Опоздание', 'Признаки', 'Статус'],
                 problemRows,
-                detail.lines ? 'Все строки в этой ячейке OTIF.' : 'Нет данных по выбранной ячейке.');
+                detail.lines ? 'Все SKU в этой ячейке OTIF.' : 'Нет данных по выбранной ячейке.');
             if (detail.problems.length > 50) {
                 const container = document.getElementById('zoneCellProblems');
                 if (container) container.insertAdjacentHTML('beforeend',
-                    `<div class="modal-note">Показаны первые 50 из ${otifFmtNumber(detail.problems.length)} проблемных строк.</div>`);
+                    `<div class="modal-note">Показаны первые 50 из ${otifFmtNumber(detail.problems.length)} проблемных SKU.</div>`);
             }
 
             otifOpenModal('zoneCellModal');
@@ -5548,17 +5546,13 @@
             otifShowDashboard(true);
 
             const stamp = timestamp || Date.now();
-            updateDataNotice('dataNotice', 'noticeTitle', 'dataInfo', mode, state.records.length, new Date(stamp));
-            const info = document.getElementById('dataInfo');
-            if (info) {
-                const extra = [];
-                if (meta && Number.isFinite(meta.orderCount)) {
-                    extra.push(`Заказов: <strong>${otifFmtNumber(meta.orderCount)}</strong>`);
-                }
-                if (meta && meta.fileName) {
-                    extra.push(`Файл: <strong>${escapeHtml(meta.fileName)}</strong>`);
-                }
-                if (extra.length) info.insertAdjacentHTML('beforeend', ` | ${extra.join(' | ')}`);
+            const stampDate = new Date(stamp);
+            updateDataNotice('dataNotice', 'noticeTitle', 'dataInfo', mode, state.records.length, stampDate);
+            if (mode === 'saved') {
+                const title = document.getElementById('noticeTitle');
+                const info = document.getElementById('dataInfo');
+                if (title) title.textContent = '💾 Данные сохранены';
+                if (info) info.innerHTML = `| Дата: <strong>${stampDate.toLocaleString('ru-RU')}</strong>`;
             }
 
             otifRenderTabs();

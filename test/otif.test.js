@@ -149,7 +149,7 @@ test('otif: обязательные колонки проверяются по 
 });
 
 test('otif: без строки заголовков разбор завершается понятной ошибкой', () => {
-    assert.throws(() => api.otifParseRows([['нет заголовков']]), /заголовков/i);
+    assert.throws(() => api.otifParseRows([['нет заголовков']]), /заголовк/i);
 });
 
 /* ---------- Разбор и агрегация ---------- */
@@ -236,6 +236,8 @@ test('otif: OTIF строки берётся из колонки, OTIF сотр�
         const own = parsed.records.filter(record => record.ldap === employee.ldap);
         const expected = own.filter(record => record.otif === 1).length;
         assert.equal(employee.lines, own.length, `строки сотрудника ${employee.ldap}`);
+        const ownQty = own.reduce((sum, record) => sum + (Number(record.qty) || 0), 0);
+        assert.ok(Math.abs(employee.qty - ownQty) < 1e-9, `qty сотрудника ${employee.ldap}`);
         assert.equal(employee.otifLines, expected, `OTIF строк сотрудника ${employee.ldap}`);
         assert.equal(employee.otifLinePct, api.otifPct(expected, own.length));
         assert.equal(employee.onTimeLines, own.filter(record => record.onTime === 1).length);
@@ -279,6 +281,9 @@ test('otif: итоги по строкам совпадают с исходны�
     assert.equal(totals.otifLines, 4557);
     assert.equal(totals.onTimeLines, 4575);
     assert.equal(totals.inFullLines, 4598);
+    const expectedQty = parsed.records.reduce((sum, record) => sum + (Number(record.qty) || 0), 0);
+    assert.ok(Math.abs(totals.qty - expectedQty) < 1e-9, `qty ${totals.qty} vs ${expectedQty}`);
+    assert.ok(totals.qty > totals.lines);
 });
 
 test('otif: итоги по заказам и доли рассчитаны верно', () => {
@@ -874,10 +879,15 @@ test('otif: экспортные таблицы содержат все стро
     assert.equal(employeeRows[1][1], '60204725');
     assert.equal(orderRows[1][1].split('.').length, 3);
     assert.ok(employeeRows[0].includes('OTIF сотрудника, %'));
-    assert.ok(employeeRows[0].includes('Не-OTIF строк'));
+    assert.ok(employeeRows[0].includes('Не-OTIF SKU'));
+    assert.ok(employeeRows[0].includes('Собрано, шт.'));
     const bakumenkoRow = employeeRows.find(row => row[1] === '60234158');
     assert.ok(bakumenkoRow);
-    assert.equal(bakumenkoRow[6], 96.5);
+    const bakumenko = employees.find(item => item.ldap === '60234158');
+    assert.ok(bakumenko);
+    assert.ok(bakumenko.qty > 0);
+    assert.equal(bakumenkoRow[5], bakumenko.qty);
+    assert.equal(bakumenkoRow[7], 96.5);
     assert.ok(employeeRows[0].includes('Отказы (ОТКАЗ), шт.'));
     assert.ok(orderRows[0].includes('Частичные сборки, шт.'));
     assert.ok(dayRows[0].includes('Отказы (ОТКАЗ), шт.'));
@@ -1033,9 +1043,11 @@ test('otif: дни содержат опоздания и отмены', () => {
 test('otif: гистограмма периода, подписи дат и модалки слоями есть в разметке', () => {
     assert.ok(serviceHtml.includes('id="periodHist"'));
     assert.ok(serviceHtml.includes('id="periodHistLabels"'));
-    for (const preset of ['all', '7', '30', 'month']) {
+    for (const preset of ['all', '7', '30']) {
         assert.ok(serviceHtml.includes(`data-period-preset="${preset}"`));
     }
+    assert.equal(serviceHtml.includes('data-period-preset="month"'), false);
+    assert.equal(serviceHtml.includes('Этот месяц'), false);
     assert.equal(serviceHtml.includes('type="date"'), false);
     assert.equal(serviceHtml.includes('id="fDateFrom"'), false);
     assert.ok(serviceHtml.includes('function otifFilterDay'));
@@ -1186,8 +1198,13 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.equal(serviceHtml.includes('filter-toggle'), false);
     assert.equal(serviceHtml.includes('id="fEmployee"'), false);
     assert.ok(serviceHtml.includes('function otifBuildEmployeeDaySeries'));
-    assert.ok(serviceHtml.includes('Строки и OTIF сотрудника по дням'));
-    assert.ok(serviceHtml.includes('Заказы с не-OTIF строками'));
+    assert.ok(serviceHtml.includes('SKU и OTIF сотрудника по дням'));
+    assert.ok(serviceHtml.includes('Заказы с не-OTIF SKU'));
+    assert.ok(serviceHtml.includes('data-emp-sort="qty"'));
+    assert.ok(serviceHtml.includes('Собрано, шт.'));
+    assert.ok(serviceHtml.includes('💾 Данные сохранены'));
+    assert.ok(serviceHtml.includes('| Дата: '));
+    assert.equal(serviceHtml.includes('>Строк '), false);
     assert.equal(serviceHtml.includes('employeeChart'), false);
     assert.equal(serviceHtml.includes('otif-chart-featured'), false);
     assert.equal(serviceHtml.includes('priority-ldap'), false);
