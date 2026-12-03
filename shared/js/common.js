@@ -713,7 +713,7 @@ function exportRowsToXLSX(wsData, sheetName, fileName) {
 
 /* ---------- Общая шапка и подвал сервисов ---------- */
 
-const SERVICE_SUPPORT_EMAIL = '60041915@lemanapro.ru';
+const SERVICE_SUPPORT_EMAIL = 'bogdan.lesnov@lemanapro.ru';
 
 /**
  * Форматирует семантическую версию для интерфейса: 9.10.0 → v9.10.

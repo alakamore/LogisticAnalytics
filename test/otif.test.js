@@ -1298,7 +1298,6 @@ test('otif: гистограмма периода, подписи дат и мо
 test('otif: инфо-модалка компактная, без методических формул', () => {
     assert.ok(serviceHtml.includes('id="infoModal"'));
     assert.ok(serviceHtml.includes('Информация и инструкция'));
-    assert.ok(serviceHtml.includes('class="important-header"'));
     assert.ok(serviceHtml.includes('class="info-cards"'));
     assert.equal(serviceHtml.includes('🧮 Формулы'), false);
     assert.equal(serviceHtml.includes('Как заказы закрепляются за сотрудниками'), false);

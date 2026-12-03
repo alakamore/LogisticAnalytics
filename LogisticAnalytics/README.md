@@ -525,4 +525,4 @@ python -m http.server 8080
 
 ## Поддержка
 
-60041915@lemanapro.ru
+bogdan.lesnov@lemanapro.ru
