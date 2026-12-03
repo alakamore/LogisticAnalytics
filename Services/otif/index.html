@@ -4504,8 +4504,7 @@
                 '<th class="zone-row-head" scope="col">Назначение</th>',
                 ...data.types.map(type =>
                     `<th scope="col" title="${escapeHtml(type.type)} · ${otifFmtNumber(type.nonOtif)} из ${otifFmtNumber(type.orders)} не-OTIF">${escapeHtml(otifShortName(otifCapitalize(type.type), 16))}</th>`
-                ),
-                '<th class="zone-total-head" scope="col" title="Не-OTIF за выбранный период">Итого</th>'
+                )
             ].join('');
 
             const rows = data.rows.map(row => {
@@ -4519,44 +4518,18 @@
                     const title = `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})\nКлик — подробности`;
                     return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(cell.type, cell.purpose)} title="${escapeHtml(title)}">${otifFmtPct(cell.nonOtifPct)}</td>`;
                 }).join('');
-                const totalTone = otifNonOtifHeatTone(row.nonOtifPct);
-                const totalCell = row.orders && row.nonOtif
-                    ? `<td class="zone-total-cell zone-cell-clickable heat-tone-${totalTone}" ${otifTypePurposeCellAttrs('', row.purpose)} title="${escapeHtml(row.purpose)} · итого · клик — подробности">${otifFmtPct(row.nonOtifPct)}</td>`
-                    : `<td class="zone-total-cell heat-tone-empty" title="${escapeHtml(row.purpose)} · итого\n${row.orders ? 'Нет не-OTIF заказов' : 'Нет заказов'}">—</td>`;
                 return `<tr>
                     <th class="zone-row-head" scope="row" title="${escapeHtml(row.purpose)}">
                         <b>${escapeHtml(row.purpose)}</b>
                         <span>${otifFmtNumber(row.nonOtif)} из ${otifFmtNumber(row.orders)}</span>
                     </th>
                     ${cells}
-                    ${totalCell}
                 </tr>`;
             }).join('');
 
-            const totalCells = data.types.map(type => {
-                const tone = otifNonOtifHeatTone(type.nonOtifPct);
-                if (!type.orders || !type.nonOtif) {
-                    const note = type.orders ? 'Нет не-OTIF заказов' : 'Нет заказов';
-                    return `<td class="heat-tone-empty" title="${escapeHtml(type.type)} · итого\n${note}">—</td>`;
-                }
-                return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(type.type, '')} title="${escapeHtml(type.type)} · итого · клик — подробности">${otifFmtPct(type.nonOtifPct)}</td>`;
-            }).join('');
-            const totalPct = otifPct(data.totalNonOtif, data.totalOrders);
-            const grandTotalCell = data.totalOrders && data.totalNonOtif
-                ? `<td class="zone-total-cell zone-cell-clickable heat-tone-${otifNonOtifHeatTone(totalPct)}" ${otifTypePurposeCellAttrs('', '')} title="Все назначения и типы · клик — подробности">${otifFmtPct(totalPct)}</td>`
-                : `<td class="zone-total-cell heat-tone-empty" title="Все назначения и типы\n${data.totalOrders ? 'Нет не-OTIF заказов' : 'Нет заказов'}">—</td>`;
-            const totalRow = `<tr class="zone-total-row">
-                <th class="zone-row-head" scope="row">
-                    <b>Все назначения</b>
-                    <span>${otifFmtNumber(data.totalNonOtif)} из ${otifFmtNumber(data.totalOrders)}</span>
-                </th>
-                ${totalCells}
-                ${grandTotalCell}
-            </tr>`;
-
             el.innerHTML = `<table class="zone-heatmap type-purpose-heatmap" aria-label="Не-OTIF по типу и назначению заказа">
                 <thead><tr>${head}</tr></thead>
-                <tbody>${rows}${totalRow}</tbody>
+                <tbody>${rows}</tbody>
             </table>`;
         }
 

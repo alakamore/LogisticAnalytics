@@ -1289,7 +1289,9 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.ok(heatCode.includes('otifNonOtifHeatTone'));
     assert.ok(heatCode.includes('heat-tone-'));
     assert.ok(heatCode.includes('Не-OTIF:'));
-    assert.ok(heatCode.includes('Все назначения'));
+    assert.equal(heatCode.includes('Все назначения'), false);
+    assert.equal(heatCode.includes('zone-total-row'), false);
+    assert.equal(heatCode.includes('zone-total-cell'), false);
     assert.ok(heatCode.includes('typePurposeHeatmap'));
 });
 
