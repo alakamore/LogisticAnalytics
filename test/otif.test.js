@@ -533,8 +533,13 @@ test('otif: тепловая карта не-OTIF по типу и назнач�
     assert.equal(hallInternal.orders, 1999);
     assert.equal(hallInternal.nonOtif, 10);
 
-    const empty = heat.rows.find(row => row.purpose === 'ПВЗ')
-        .cells.find(cell => cell.type === 'внутренний отзыв');
+    const pvz = heat.rows.find(row => row.purpose === 'ПВЗ');
+    const pvzOffline = pvz.cells.find(cell => cell.type === 'оффлайн');
+    assert.equal(pvzOffline.orders, 1);
+    assert.equal(pvzOffline.nonOtif, 0);
+    assert.equal(pvzOffline.nonOtifPct, 0);
+
+    const empty = pvz.cells.find(cell => cell.type === 'внутренний отзыв');
     assert.equal(empty.type, 'внутренний отзыв');
     assert.equal(empty.purpose, 'ПВЗ');
     assert.equal(empty.orders, 0);
@@ -1266,7 +1271,8 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.ok(serviceHtml.includes('data-tp-type'));
     assert.ok(serviceHtml.includes('data-tp-purpose'));
     assert.ok(serviceHtml.includes("closest('[data-tp-type]')"));
-    assert.ok(serviceHtml.includes('if (!cell.orders)'));
+    assert.ok(serviceHtml.includes('if (!cell.orders || !cell.nonOtif)'));
+    assert.ok(serviceHtml.includes('Нет не-OTIF заказов'));
     assert.ok(serviceHtml.includes('detail.problems'));
     assert.ok(serviceHtml.includes('Проблемные заказы'));
     assert.ok(serviceHtml.includes('table.zone-heatmap.type-purpose-heatmap'));

@@ -4510,8 +4510,9 @@
 
             const rows = data.rows.map(row => {
                 const cells = row.cells.map(cell => {
-                    if (!cell.orders) {
-                        const emptyTitle = `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНет заказов`;
+                    if (!cell.orders || !cell.nonOtif) {
+                        const note = cell.orders ? 'Нет не-OTIF заказов' : 'Нет заказов';
+                        const emptyTitle = `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\n${note}`;
                         return `<td class="heat-tone-empty" title="${escapeHtml(emptyTitle)}">—</td>`;
                     }
                     const tone = otifNonOtifHeatTone(cell.nonOtifPct);
@@ -4519,28 +4520,38 @@
                     return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(cell.type, cell.purpose)} title="${escapeHtml(title)}">${otifFmtPct(cell.nonOtifPct)}</td>`;
                 }).join('');
                 const totalTone = otifNonOtifHeatTone(row.nonOtifPct);
+                const totalCell = row.orders && row.nonOtif
+                    ? `<td class="zone-total-cell zone-cell-clickable heat-tone-${totalTone}" ${otifTypePurposeCellAttrs('', row.purpose)} title="${escapeHtml(row.purpose)} · итого · клик — подробности">${otifFmtPct(row.nonOtifPct)}</td>`
+                    : `<td class="zone-total-cell heat-tone-empty" title="${escapeHtml(row.purpose)} · итого\n${row.orders ? 'Нет не-OTIF заказов' : 'Нет заказов'}">—</td>`;
                 return `<tr>
                     <th class="zone-row-head" scope="row" title="${escapeHtml(row.purpose)}">
                         <b>${escapeHtml(row.purpose)}</b>
                         <span>${otifFmtNumber(row.nonOtif)} из ${otifFmtNumber(row.orders)}</span>
                     </th>
                     ${cells}
-                    <td class="zone-total-cell zone-cell-clickable heat-tone-${totalTone}" ${otifTypePurposeCellAttrs('', row.purpose)} title="${escapeHtml(row.purpose)} · итого · клик — подробности">${otifFmtPct(row.nonOtifPct)}</td>
+                    ${totalCell}
                 </tr>`;
             }).join('');
 
             const totalCells = data.types.map(type => {
                 const tone = otifNonOtifHeatTone(type.nonOtifPct);
+                if (!type.orders || !type.nonOtif) {
+                    const note = type.orders ? 'Нет не-OTIF заказов' : 'Нет заказов';
+                    return `<td class="heat-tone-empty" title="${escapeHtml(type.type)} · итого\n${note}">—</td>`;
+                }
                 return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(type.type, '')} title="${escapeHtml(type.type)} · итого · клик — подробности">${otifFmtPct(type.nonOtifPct)}</td>`;
             }).join('');
             const totalPct = otifPct(data.totalNonOtif, data.totalOrders);
+            const grandTotalCell = data.totalOrders && data.totalNonOtif
+                ? `<td class="zone-total-cell zone-cell-clickable heat-tone-${otifNonOtifHeatTone(totalPct)}" ${otifTypePurposeCellAttrs('', '')} title="Все назначения и типы · клик — подробности">${otifFmtPct(totalPct)}</td>`
+                : `<td class="zone-total-cell heat-tone-empty" title="Все назначения и типы\n${data.totalOrders ? 'Нет не-OTIF заказов' : 'Нет заказов'}">—</td>`;
             const totalRow = `<tr class="zone-total-row">
                 <th class="zone-row-head" scope="row">
                     <b>Все назначения</b>
                     <span>${otifFmtNumber(data.totalNonOtif)} из ${otifFmtNumber(data.totalOrders)}</span>
                 </th>
                 ${totalCells}
-                <td class="zone-total-cell zone-cell-clickable heat-tone-${otifNonOtifHeatTone(totalPct)}" ${otifTypePurposeCellAttrs('', '')} title="Все назначения и типы · клик — подробности">${otifFmtPct(totalPct)}</td>
+                ${grandTotalCell}
             </tr>`;
 
             el.innerHTML = `<table class="zone-heatmap type-purpose-heatmap" aria-label="Не-OTIF по типу и назначению заказа">
