@@ -535,6 +535,8 @@ test('otif: тепловая карта не-OTIF по типу и назнач�
 
     const empty = heat.rows.find(row => row.purpose === 'ПВЗ')
         .cells.find(cell => cell.type === 'внутренний отзыв');
+    assert.equal(empty.type, 'внутренний отзыв');
+    assert.equal(empty.purpose, 'ПВЗ');
     assert.equal(empty.orders, 0);
     assert.equal(empty.nonOtifPct, null);
 });
@@ -551,23 +553,34 @@ test('otif: детали ячейки типа и назначения соде�
     assert.equal(detail.employees, new Set(expected.flatMap(order => Object.keys(order.empStats))).size);
     assert.equal(detail.list.length, 374);
     assert.equal(detail.list[0].otif, false);
+    assert.equal(detail.problems.length, 19);
+    assert.ok(detail.problems.every(order =>
+        !order.otif && order.type === 'оффлайн' && order.purpose === 'Самовывоз'));
+    assert.ok((Number(detail.problems[0].delayMin) || 0) >=
+        (Number(detail.problems[detail.problems.length - 1].delayMin) || 0));
     assert.ok(Math.abs(detail.otifPct - (355 / 374) * 100) < 1e-9);
 
     const purposeOnly = api.otifBuildTypePurposeCellDetail(orders, '', 'Самовывоз');
     assert.equal(purposeOnly.orders, 423);
     assert.equal(purposeOnly.nonOtif, 19);
+    assert.equal(purposeOnly.problems.length, 19);
+    assert.ok(purposeOnly.problems.every(order => order.purpose === 'Самовывоз'));
 
     const typeOnly = api.otifBuildTypePurposeCellDetail(orders, 'онлайн', '');
     assert.equal(typeOnly.orders, 358);
+    assert.equal(typeOnly.problems.length, typeOnly.nonOtif);
+    assert.ok(typeOnly.problems.every(order => order.type === 'онлайн'));
 
     const all = api.otifBuildTypePurposeCellDetail(orders, '', '');
     assert.equal(all.orders, 3372);
     assert.equal(all.nonOtif, 39);
+    assert.equal(all.problems.length, 39);
 
     const empty = api.otifBuildTypePurposeCellDetail(orders, 'внутренний отзыв', 'ПВЗ');
     assert.equal(empty.orders, 0);
     assert.equal(empty.otifPct, null);
     assert.deepEqual(empty.list, []);
+    assert.deepEqual(empty.problems, []);
 });
 
 test('otif: тон тепловой карты не-OTIF соответствует порогам', () => {
@@ -1253,6 +1266,9 @@ test('otif: гистограмма периода, подписи дат и мо
     assert.ok(serviceHtml.includes('data-tp-type'));
     assert.ok(serviceHtml.includes('data-tp-purpose'));
     assert.ok(serviceHtml.includes("closest('[data-tp-type]')"));
+    assert.ok(serviceHtml.includes('if (!cell.orders)'));
+    assert.ok(serviceHtml.includes('detail.problems'));
+    assert.ok(serviceHtml.includes('Проблемные заказы'));
     assert.ok(serviceHtml.includes('table.zone-heatmap.type-purpose-heatmap'));
     const heatCss = serviceHtml.slice(
         serviceHtml.indexOf('table.zone-heatmap.type-purpose-heatmap {'),

@@ -1965,7 +1965,7 @@
                 <div class="profile-meta" id="typePurposeMeta"></div>
                 <div class="stats-grid modal-stats" id="typePurposeStats"></div>
                 <div class="modal-section">
-                    <h4>📦 Заказы ячейки</h4>
+                    <h4>⚠️ Проблемные заказы</h4>
                     <div class="mini-table" id="typePurposeOrders"></div>
                 </div>
             </div>
@@ -3521,7 +3521,7 @@
                 nonOtifPct: purpose.nonOtifPct,
                 cells: types.map(type => {
                     const cell = cells.get(keyOf(type.type, purpose.purpose));
-                    if (!cell) return { type: type.type, orders: 0, nonOtif: 0, nonOtifPct: null };
+                    if (!cell) return { type: type.type, purpose: purpose.purpose, orders: 0, nonOtif: 0, nonOtifPct: null };
                     return { ...cell, nonOtifPct: otifPct(cell.nonOtif, cell.orders) };
                 })
             }));
@@ -3582,6 +3582,12 @@
                 String(b.dateKey || '').localeCompare(String(a.dateKey || '')) ||
                 String(a.id).localeCompare(String(b.id), 'ru', { numeric: true })
             );
+            const problems = list.filter(order => !order.otif);
+            problems.sort((a, b) =>
+                (Number(b.delayMin) || 0) - (Number(a.delayMin) || 0) ||
+                String(b.dateKey || '').localeCompare(String(a.dateKey || '')) ||
+                String(a.id).localeCompare(String(b.id), 'ru', { numeric: true })
+            );
 
             return {
                 type: typeKey,
@@ -3596,7 +3602,8 @@
                 employees: employeeSet.size,
                 lateOrders,
                 delayMinMax,
-                list
+                list,
+                problems
             };
         }
 
@@ -4503,11 +4510,13 @@
 
             const rows = data.rows.map(row => {
                 const cells = row.cells.map(cell => {
+                    if (!cell.orders) {
+                        const emptyTitle = `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНет заказов`;
+                        return `<td class="heat-tone-empty" title="${escapeHtml(emptyTitle)}">—</td>`;
+                    }
                     const tone = otifNonOtifHeatTone(cell.nonOtifPct);
-                    const title = cell.orders
-                        ? `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})\nКлик — подробности`
-                        : `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНет заказов`;
-                    return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(cell.type, cell.purpose)} title="${escapeHtml(title)}">${cell.orders ? otifFmtPct(cell.nonOtifPct) : '—'}</td>`;
+                    const title = `${otifCapitalize(cell.purpose)} · ${otifCapitalize(cell.type)}\nНе-OTIF: ${otifFmtNumber(cell.nonOtif)} из ${otifFmtNumber(cell.orders)} (${otifFmtPct(cell.nonOtifPct)})\nКлик — подробности`;
+                    return `<td class="zone-cell-clickable heat-tone-${tone}" ${otifTypePurposeCellAttrs(cell.type, cell.purpose)} title="${escapeHtml(title)}">${otifFmtPct(cell.nonOtifPct)}</td>`;
                 }).join('');
                 const totalTone = otifNonOtifHeatTone(row.nonOtifPct);
                 return `<tr>
@@ -5640,7 +5649,7 @@
                 }
             }
 
-            const orderRows = detail.list.slice(0, 100).map(order => `
+            const orderRows = detail.problems.slice(0, 100).map(order => `
                 <tr class="clickable" data-order="${escapeHtml(order.id)}" onclick="otifOpenOrder(this.dataset.order)">
                     <td><span class="order-id">${escapeHtml(order.id)}</span></td>
                     <td>${escapeHtml(otifFormatDateKey(order.dateKey))}</td>
@@ -5653,11 +5662,11 @@
                 </tr>`);
             otifMiniTable('typePurposeOrders',
                 ['Заказ', 'Дата', 'Магазин', 'Сотрудники', 'SKU', 'Результат', 'Опоздание', 'Отменено'],
-                orderRows, 'В этой ячейке нет заказов.');
-            if (detail.list.length > 100) {
+                orderRows, 'В этой ячейке нет не-OTIF заказов.');
+            if (detail.problems.length > 100) {
                 const container = document.getElementById('typePurposeOrders');
                 if (container) container.insertAdjacentHTML('beforeend',
-                    `<div class="modal-note">Показаны первые 100 из ${otifFmtNumber(detail.list.length)} заказов.</div>`);
+                    `<div class="modal-note">Показаны первые 100 из ${otifFmtNumber(detail.problems.length)} проблемных заказов.</div>`);
             }
 
             otifOpenModal('typePurposeModal');
