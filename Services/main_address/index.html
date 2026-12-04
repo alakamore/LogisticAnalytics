@@ -305,6 +305,18 @@
             color: white;
             text-shadow: 0 1px 2px rgba(0,0,0,0.3);
         }
+        .heatmap-cell.heatmap-cell-clickable {
+            cursor: pointer;
+            transition: opacity 0.2s, box-shadow 0.2s;
+        }
+        .heatmap-cell.heatmap-cell-clickable:hover {
+            opacity: 0.85;
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+        }
+        .heatmap-cell.heatmap-cell-clickable:focus-visible {
+            outline: 3px solid #2d3748;
+            outline-offset: -3px;
+        }
         .heatmap-0 { background: linear-gradient(135deg, #cbd5e0, #a0aec0); }
         .heatmap-30 { background: linear-gradient(135deg, #f56565, #e53e3e); }
         .heatmap-60 { background: linear-gradient(135deg, #f6ad55, #ed8936); }
@@ -562,6 +574,83 @@
             border-top: 1px solid var(--card-border, #e2e8f0);
         }
         .zone-select-footer .btn { margin: 0; }
+
+        /* --- Heatmap zone detail modal --- */
+        .modal-content.zone-detail-content {
+            max-width: 1240px;
+            width: 96%;
+        }
+        .zone-detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .zone-detail-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            color: #2b6cb0;
+            font-size: 0.82em;
+        }
+        .zone-detail-table-wrap {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: auto;
+            max-height: 60vh;
+        }
+        .zone-detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82em;
+            min-width: 1180px;
+        }
+        .zone-detail-table th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #2d3748;
+            color: #fff;
+            text-align: left;
+            padding: 10px;
+            white-space: nowrap;
+        }
+        .zone-detail-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: top;
+        }
+        .zone-detail-table tbody tr:last-child td { border-bottom: none; }
+        .zone-detail-table tbody tr:hover { background: #f7fafc; }
+        .zone-detail-table .num { text-align: right; white-space: nowrap; }
+        .zone-detail-table .zone-detail-desc {
+            max-width: 320px;
+            min-width: 180px;
+            white-space: normal;
+            line-height: 1.4;
+        }
+        .zone-detail-fill {
+            display: inline-block;
+            min-width: 54px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            color: #fff;
+            font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .zone-detail-fill.fill-na { background: #a0aec0; }
+        .zone-detail-empty {
+            padding: 30px 20px;
+            text-align: center;
+            color: #718096;
+            background: #f7fafc;
+            border-radius: 10px;
+        }
 
         /* --- Responsive overrides --- */
         @media (max-width: 1800px) {
@@ -848,6 +937,40 @@
         </div>
     </div>
 
+    <!-- === MODAL: Heatmap zone detail === -->
+    <div class="modal-overlay" id="zoneDetailModal" role="dialog" aria-modal="true" aria-labelledby="zoneDetailTitle">
+        <div class="modal-content zone-detail-content">
+            <div class="modal-header">
+                <h3 id="zoneDetailTitle">🗺️ Зона</h3>
+                <button class="modal-close" onclick="closeZoneDetail()" aria-label="Закрыть">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="zone-detail-meta" id="zoneDetailMeta"></div>
+                <div class="zone-detail-table-wrap" id="zoneDetailTableWrap">
+                    <table class="zone-detail-table">
+                        <thead>
+                            <tr>
+                                <th>🏠 Основной адрес</th>
+                                <th>Отдел</th>
+                                <th>Товар</th>
+                                <th>LM Код</th>
+                                <th class="num">Кол-во физическое</th>
+                                <th class="num">Кол-во доступное</th>
+                                <th class="num">Макс. запас</th>
+                                <th>Наполненность</th>
+                                <th class="num">Пополнение</th>
+                                <th>Источники пополнения</th>
+                                <th>SSCC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zoneDetailBody"></tbody>
+                    </table>
+                </div>
+                <div class="zone-detail-empty" id="zoneDetailEmpty" style="display: none;">Нет товаров в выбранной ячейке.</div>
+            </div>
+        </div>
+    </div>
+
     <script>
     /* =====================================================
        Сервис: Пополнение Основных Адресов - логика
@@ -877,14 +1000,27 @@
     let selectedUploadZones = [];
     let uploadExcludeNoMax = false;
     let pendingZones = {};
+    let zoneDetailReturnFocus = null;
+
+    const MAIN_ADDRESS_HEATMAP_RANGES = [
+        { label: '0%', min: 0, max: 0 },
+        { label: '<30%', min: 0.1, max: 30 },
+        { label: '30-60%', min: 30, max: 60 },
+        { label: '60-75%', min: 60, max: 75 },
+        { label: '75-90%', min: 75, max: 90 },
+        { label: '90-100%', min: 90, max: 100 },
+        { label: '100%+', min: 100, max: 999 }
+    ];
 
 
     // === Initialization ===
     document.addEventListener('DOMContentLoaded', function() {
         setupUploadArea('uploadArea', 'fileInput', handleFile);
         setupFilters();
+        setupHeatmapInteractions();
         setupEscapeToClose('infoModal', toggleModal);
         setupEscapeToClose('zoneSelectModal', cancelZoneSelect);
+        setupEscapeToClose('zoneDetailModal', closeZoneDetail);
         loadSavedData();
     });
 
@@ -1700,18 +1836,135 @@
         return 'heatmap-100';
     }
 
+    function getHeatmapRangeLabel(fill) {
+        if (!Number.isFinite(fill)) return null;
+        const range = MAIN_ADDRESS_HEATMAP_RANGES.find(item => fill >= item.min && fill <= item.max);
+        return range ? range.label : null;
+    }
+
+    function getZoneDetailItems(zone, rangeLabel) {
+        if (!MAIN_ADDRESS_HEATMAP_RANGES.some(item => item.label === rangeLabel)) return [];
+        return uniqueArticles
+            .filter(item => {
+                if (item['Макс. Запас'] <= 0) return false;
+                const itemZone = item['Зона'] || 'Не указана';
+                if (itemZone !== zone) return false;
+                const fill = parseNullableNumber(item['Наполненность %']);
+                return getHeatmapRangeLabel(fill) === rangeLabel;
+            })
+            .sort((a, b) => {
+                const fillA = parseNullableNumber(a['Наполненность %']);
+                const fillB = parseNullableNumber(b['Наполненность %']);
+                if (fillA !== fillB) return Number(fillA) - Number(fillB);
+                return String(a['Основной адрес']).localeCompare(String(b['Основной адрес']), 'ru');
+            });
+    }
+
+    function openZoneDetail(zone, rangeLabel, origin) {
+        const modal = document.getElementById('zoneDetailModal');
+        if (!modal) return;
+        const range = MAIN_ADDRESS_HEATMAP_RANGES.find(item => item.label === rangeLabel);
+        if (!range) return;
+
+        const items = getZoneDetailItems(zone, rangeLabel);
+
+        const title = document.getElementById('zoneDetailTitle');
+        if (title) title.textContent = `🗺️ ${zone} · ${range.label}`;
+
+        const meta = document.getElementById('zoneDetailMeta');
+        if (meta) {
+            meta.innerHTML = `
+                <span class="zone-detail-chip">📍 Зона: <strong>${escapeHtml(zone)}</strong></span>
+                <span class="zone-detail-chip">📊 Наполненность: <strong>${escapeHtml(range.label)}</strong></span>
+                <span class="zone-detail-chip">📦 SKU: <strong>${items.length}</strong></span>
+            `;
+        }
+
+        const tbody = document.getElementById('zoneDetailBody');
+        if (tbody) {
+            tbody.innerHTML = items.map(item => {
+                const fill = parseNullableNumber(item['Наполненность %']);
+                const fillText = Number.isFinite(fill) ? fill + '%' : 'н/д';
+                const fillClass = getFillClass(fill);
+                const restock = item['Пополнение'];
+                const restockClass = restock < 0 ? 'negative' : restock > 0 ? 'positive' : 'zero';
+                const sources = getReplenishmentSources(item['ЛМ'], item['Основной адрес']);
+                const sourcesHtml = sources.length > 0
+                    ? sources.map(s => {
+                        const ssccBadge = s.sscc ? `<span class="sscc-badge" title="SSCC: ${escapeHtml(s.sscc)}">SSCC</span>` : '';
+                        return `<span class="replenish-source" title="Адрес: ${escapeHtml(s.address)}${s.sscc ? ' • SSCC: ' + escapeHtml(s.sscc) : ''}">${escapeHtml(s.address)}${ssccBadge} (${s.qty})</span>`;
+                    }).join('')
+                    : '<span class="no-source">Нет источника</span>';
+                const description = item['Наименование товара'] || '';
+                const maxStock = item['Макс. Запас'];
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(item['Основной адрес'] || '-')}</strong></td>
+                        <td>${escapeHtml(item['Отдел'] || '-')}</td>
+                        <td class="zone-detail-desc" title="${escapeHtml(description)}">${escapeHtml(description || '-')}</td>
+                        <td><strong>${escapeHtml(item['ЛМ'] || '-')}</strong></td>
+                        <td class="num">${parseNumber(item['Кол-во физическое']).toLocaleString('ru-RU')}</td>
+                        <td class="num"><strong>${parseNumber(item['Кол-во доступное']).toLocaleString('ru-RU')}</strong></td>
+                        <td class="num">${maxStock > 0 ? parseNumber(maxStock).toLocaleString('ru-RU') : '-'}</td>
+                        <td><span class="zone-detail-fill ${fillClass}">${escapeHtml(fillText)}</span></td>
+                        <td class="num ${restockClass}">${escapeHtml(String(restock))}</td>
+                        <td>${sourcesHtml}</td>
+                        <td>${item['SSCC'] ? escapeHtml(String(item['SSCC'])) : '-'}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        const tableWrap = document.getElementById('zoneDetailTableWrap');
+        const empty = document.getElementById('zoneDetailEmpty');
+        if (tableWrap) tableWrap.style.display = items.length ? 'block' : 'none';
+        if (empty) empty.style.display = items.length ? 'none' : 'block';
+
+        zoneDetailReturnFocus = origin || document.activeElement;
+        modal.classList.add('active');
+        const body = modal.querySelector('.modal-body');
+        if (body) body.scrollTop = 0;
+        const closeBtn = modal.querySelector('.modal-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeZoneDetail() {
+        const modal = document.getElementById('zoneDetailModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        modal.classList.remove('active');
+        if (zoneDetailReturnFocus && typeof zoneDetailReturnFocus.focus === 'function' && document.contains(zoneDetailReturnFocus)) {
+            zoneDetailReturnFocus.focus();
+        }
+        zoneDetailReturnFocus = null;
+    }
+
+    function setupHeatmapInteractions() {
+        const container = document.getElementById('heatmapContainer');
+        if (!container) return;
+        container.addEventListener('click', event => {
+            const cell = event.target.closest('.heatmap-cell-clickable');
+            if (!cell) return;
+            openZoneDetail(cell.dataset.zone, cell.dataset.range, cell);
+        });
+        container.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const cell = event.target.closest('.heatmap-cell-clickable');
+            if (!cell) return;
+            event.preventDefault();
+            openZoneDetail(cell.dataset.zone, cell.dataset.range, cell);
+        });
+    }
+
+    const zoneDetailModal = document.getElementById('zoneDetailModal');
+    if (zoneDetailModal) {
+        zoneDetailModal.addEventListener('click', function(e) {
+            if (e.target === this) closeZoneDetail();
+        });
+    }
+
     function createHeatmap() {
         const container = document.getElementById('heatmapContainer');
         const zones = [...new Set(uniqueArticles.map(i => i['Зона']).filter(Boolean))].sort();
-        const ranges = [
-            { label: '0%', min: 0, max: 0 },
-            { label: '<30%', min: 0.1, max: 30 },
-            { label: '30-60%', min: 30, max: 60 },
-            { label: '60-75%', min: 60, max: 75 },
-            { label: '75-90%', min: 75, max: 90 },
-            { label: '90-100%', min: 90, max: 100 },
-            { label: '100%+', min: 100, max: 999 }
-        ];
+        const ranges = MAIN_ADDRESS_HEATMAP_RANGES;
         const heatmapData = {};
         zones.forEach(zone => {
             heatmapData[zone] = {};
@@ -1721,15 +1974,11 @@
             if (item['Макс. Запас'] <= 0) return;
             const zone = item['Зона'] || 'Не указана';
             const fill = parseNullableNumber(item['Наполненность %']);
-            if (!Number.isFinite(fill)) return;
-            for (const range of ranges) {
-                if (fill >= range.min && fill <= range.max) {
-                    if (!heatmapData[zone]) heatmapData[zone] = {};
-                    if (!heatmapData[zone][range.label]) heatmapData[zone][range.label] = 0;
-                    heatmapData[zone][range.label]++;
-                    break;
-                }
-            }
+            const rangeLabel = getHeatmapRangeLabel(fill);
+            if (!rangeLabel) return;
+            if (!heatmapData[zone]) heatmapData[zone] = {};
+            if (!heatmapData[zone][rangeLabel]) heatmapData[zone][rangeLabel] = 0;
+            heatmapData[zone][rangeLabel]++;
         });
         let html = '<table class="heatmap-table"><thead><tr><th>Зона</th>';
         ranges.forEach(range => { html += `<th>${range.label}</th>`; });
@@ -1738,8 +1987,15 @@
             html += `<tr><td><strong>${escapeHtml(zone)}</strong></td>`;
             ranges.forEach(range => {
                 const count = heatmapData[zone][range.label] || 0;
-                const className = count > 0 ? getHeatmapClass(range.min > 0 ? (range.min + range.max) / 2 : 0) : '';
-                html += `<td class="${className ? 'heatmap-cell ' + className : ''}">${count}</td>`;
+                if (count > 0) {
+                    const zoneAttr = escapeHtml(zone);
+                    const rangeAttr = escapeHtml(range.label);
+                    const label = `${zoneAttr}: ${rangeAttr}, ${count} шт. Открыть список товаров`;
+                    const className = getHeatmapClass(range.min > 0 ? (range.min + range.max) / 2 : 0);
+                    html += `<td class="heatmap-cell heatmap-cell-clickable ${className}" data-zone="${zoneAttr}" data-range="${rangeAttr}" tabindex="0" role="button" aria-label="${label}" title="${label}">${count}</td>`;
+                } else {
+                    html += `<td>${count}</td>`;
+                }
             });
             html += '</tr>';
         });

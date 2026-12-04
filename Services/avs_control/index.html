@@ -377,6 +377,90 @@
         .heatmap-warning { background: linear-gradient(135deg, #F59E0B, #D97706); color: white; }
         .heatmap-normal { background: linear-gradient(135deg, #10B981, #059669); color: white; }
         .heatmap-empty { background: #F9FAFB; color: #D1D5DB; }
+        .heatmap-cell.heatmap-cell-clickable {
+            cursor: pointer;
+        }
+        .heatmap-cell.heatmap-cell-clickable:hover {
+            opacity: 0.85;
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.65);
+        }
+        .heatmap-cell.heatmap-cell-clickable:focus-visible {
+            outline: 3px solid #78350F;
+            outline-offset: -3px;
+        }
+
+        /* --- Heatmap zone detail modal --- */
+        .modal-content.zone-detail-content {
+            max-width: 1180px;
+            width: 96%;
+        }
+        .zone-detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .zone-detail-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #FFFBEB;
+            border: 1px solid #FDE68A;
+            color: #78350F;
+            font-size: 0.82em;
+        }
+        .zone-detail-table-wrap {
+            border: 1px solid #E5E7EB;
+            border-radius: 10px;
+            overflow: auto;
+            max-height: 60vh;
+        }
+        .zone-detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82em;
+            min-width: 860px;
+        }
+        .zone-detail-table th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #78350F;
+            color: #fff;
+            text-align: left;
+            padding: 10px;
+            white-space: nowrap;
+        }
+        .zone-detail-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #F3F4F6;
+            vertical-align: top;
+        }
+        .zone-detail-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .zone-detail-table tbody tr:hover {
+            background: #FFFBEB;
+        }
+        .zone-detail-table .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+        .zone-detail-desc {
+            max-width: 320px;
+            min-width: 180px;
+            white-space: normal;
+            line-height: 1.4;
+        }
+        .zone-detail-empty {
+            padding: 30px 20px;
+            text-align: center;
+            color: #6B7280;
+            background: #F9FAFB;
+            border-radius: 10px;
+        }
 
         /* --- Filters --- */
         .filters-section {
@@ -968,6 +1052,37 @@
         </div>
     </div>
 
+    <!-- === MODAL: Heatmap zone detail === -->
+    <div class="modal-overlay" id="zoneDetailModal" role="dialog" aria-modal="true" aria-labelledby="zoneDetailTitle">
+        <div class="modal-content zone-detail-content">
+            <div class="modal-header">
+                <h3 id="zoneDetailTitle">🗺️ Зона</h3>
+                <button class="modal-close" onclick="closeZoneDetail()" aria-label="Закрыть">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="zone-detail-meta" id="zoneDetailMeta"></div>
+                <div class="zone-detail-table-wrap" id="zoneDetailTableWrap">
+                    <table class="zone-detail-table">
+                        <thead>
+                            <tr>
+                                <th>📍 Адрес</th>
+                                <th>Отдел</th>
+                                <th>Товар</th>
+                                <th>LM Код</th>
+                                <th>📅 Дата AVS</th>
+                                <th>⏰ Дней до AVS</th>
+                                <th>Наличие</th>
+                                <th>SSCC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zoneDetailBody"></tbody>
+                    </table>
+                </div>
+                <div class="zone-detail-empty" id="zoneDetailEmpty" style="display: none;">Нет товаров в выбранной ячейке.</div>
+            </div>
+        </div>
+    </div>
+
     <script>
     /* =====================================================
        Сервис: AVS Контроль - логика
@@ -992,12 +1107,22 @@
     let sortColumn = null;
     let sortDirection = false;
     let isSessionOnly = false;
+    let zoneDetailReturnFocus = null;
+
+    const AVS_HEATMAP_RANGES = [
+        { label: 'Просрочено', min: -9999, max: 0, class: 'heatmap-critical' },
+        { label: '< 30 дней', min: 1, max: 30, class: 'heatmap-critical' },
+        { label: '30-60 дней', min: 31, max: 60, class: 'heatmap-warning' },
+        { label: '> 60 дней', min: 61, max: 9999, class: 'heatmap-normal' }
+    ];
 
     // === Initialization ===
     document.addEventListener('DOMContentLoaded', function() {
         setupUploadArea('uploadArea', 'fileInput', handleFile);
         setupFilters();
+        setupHeatmapInteractions();
         setupEscapeToClose('infoModal', toggleModal);
+        setupEscapeToClose('zoneDetailModal', closeZoneDetail);
         loadSavedData();
     });
 
@@ -1245,6 +1370,107 @@
     }
     document.getElementById('infoModal').addEventListener('click', function(e) {
         if (e.target === this) toggleModal();
+    });
+
+    function formatAVSDate(value) {
+        if (!value) return '-';
+        const date = value instanceof Date ? value : new Date(value);
+        return isNaN(date.getTime()) ? '-' : date.toLocaleDateString('ru-RU');
+    }
+
+    function getZoneDetailItems(zone, rangeLabel) {
+        const range = AVS_HEATMAP_RANGES.find(item => item.label === rangeLabel);
+        if (!range) return [];
+        return avsData
+            .filter(item => {
+                const itemZone = item['ЗОНА'] || 'Не указана';
+                const days = item['Дней до AVS'];
+                return itemZone === zone && days !== null && days >= range.min && days <= range.max;
+            })
+            .sort((a, b) => a['Дней до AVS'] - b['Дней до AVS']);
+    }
+
+    function openZoneDetail(zone, rangeLabel, origin) {
+        const modal = document.getElementById('zoneDetailModal');
+        if (!modal) return;
+        const range = AVS_HEATMAP_RANGES.find(item => item.label === rangeLabel);
+        if (!range) return;
+
+        const items = getZoneDetailItems(zone, rangeLabel);
+
+        const title = document.getElementById('zoneDetailTitle');
+        if (title) title.textContent = `🗺️ ${zone} · ${range.label}`;
+
+        const meta = document.getElementById('zoneDetailMeta');
+        if (meta) {
+            meta.innerHTML = `
+                <span class="zone-detail-chip">📍 Зона: <strong>${escapeHtml(zone)}</strong></span>
+                <span class="zone-detail-chip">⏱️ Период: <strong>${escapeHtml(range.label)}</strong></span>
+                <span class="zone-detail-chip">📦 Артикулов: <strong>${items.length}</strong></span>
+            `;
+        }
+
+        const tbody = document.getElementById('zoneDetailBody');
+        if (tbody) {
+            tbody.innerHTML = items.map(item => {
+                const days = item['Дней до AVS'];
+                const description = item['ОПИСАНИЕ'] || '';
+                return `
+                    <tr>
+                        <td>${escapeHtml(item['АДРЕС'] || '-')}</td>
+                        <td>${escapeHtml(item['ОТДЕЛ'] || '-')}</td>
+                        <td class="zone-detail-desc" title="${escapeHtml(description)}">${escapeHtml(description || '-')}</td>
+                        <td><strong>${escapeHtml(item['LM Код'] || '-')}</strong></td>
+                        <td>${escapeHtml(formatAVSDate(item['Дата AVS']))}</td>
+                        <td><span class="avs-badge ${getUrgencyClass(days)}">${escapeHtml(getUrgencyLabel(days))}</span></td>
+                        <td class="num"><strong>${parseNumber(item['НАЛИЧИЕ']).toLocaleString('ru-RU')}</strong></td>
+                        <td>${item['SSCC'] ? escapeHtml(String(item['SSCC'])) : '-'}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        const tableWrap = document.getElementById('zoneDetailTableWrap');
+        const empty = document.getElementById('zoneDetailEmpty');
+        if (tableWrap) tableWrap.style.display = items.length ? 'block' : 'none';
+        if (empty) empty.style.display = items.length ? 'none' : 'block';
+
+        zoneDetailReturnFocus = origin || document.activeElement;
+        modal.classList.add('active');
+        const body = modal.querySelector('.modal-body');
+        if (body) body.scrollTop = 0;
+        const closeBtn = modal.querySelector('.modal-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeZoneDetail() {
+        const modal = document.getElementById('zoneDetailModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        modal.classList.remove('active');
+        if (zoneDetailReturnFocus && typeof zoneDetailReturnFocus.focus === 'function' && document.contains(zoneDetailReturnFocus)) {
+            zoneDetailReturnFocus.focus();
+        }
+        zoneDetailReturnFocus = null;
+    }
+
+    function setupHeatmapInteractions() {
+        const container = document.getElementById('heatmapContainer');
+        if (!container) return;
+        container.addEventListener('click', event => {
+            const cell = event.target.closest('.heatmap-cell-clickable');
+            if (!cell) return;
+            openZoneDetail(cell.dataset.zone, cell.dataset.range, cell);
+        });
+        container.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const cell = event.target.closest('.heatmap-cell-clickable');
+            if (!cell) return;
+            event.preventDefault();
+            openZoneDetail(cell.dataset.zone, cell.dataset.range, cell);
+        });
+    }
+
+    document.getElementById('zoneDetailModal').addEventListener('click', function(e) {
+        if (e.target === this) closeZoneDetail();
     });
 
     // === Dashboard ===
@@ -1500,12 +1726,7 @@
         const container = document.getElementById('heatmapContainer');
         // Тепловая карта - общий срез по всему отчёту, фильтры на неё не влияют
         const zones = [...new Set(avsData.map(i => i['ЗОНА']).filter(Boolean))].sort();
-        const ranges = [
-            { label: 'Просрочено', min: -9999, max: 0, class: 'heatmap-critical' },
-            { label: '< 30 дней', min: 1, max: 30, class: 'heatmap-critical' },
-            { label: '30-60 дней', min: 31, max: 60, class: 'heatmap-warning' },
-            { label: '> 60 дней', min: 61, max: 9999, class: 'heatmap-normal' }
-        ];
+        const ranges = AVS_HEATMAP_RANGES;
         const heatmapData = {};
         zones.forEach(zone => {
             heatmapData[zone] = {};
@@ -1524,15 +1745,20 @@
             }
         });
         let html = '<table class="heatmap-table"><thead><tr><th>Зона</th>';
-        ranges.forEach(range => { html += `<th>${range.label}</th>`; });
+        ranges.forEach(range => { html += `<th>${escapeHtml(range.label)}</th>`; });
         html += '</tr></thead><tbody>';
         zones.forEach(zone => {
             html += `<tr><td><strong>${escapeHtml(zone)}</strong></td>`;
             ranges.forEach(range => {
                 const count = heatmapData[zone][range.label] || 0;
-                let className = 'heatmap-empty';
-                if (count > 0) className = range.class;
-                html += `<td class="heatmap-cell ${className}">${count > 0 ? count : '-'}</td>`;
+                if (count > 0) {
+                    const zoneAttr = escapeHtml(zone);
+                    const rangeAttr = escapeHtml(range.label);
+                    const label = `${zoneAttr}: ${rangeAttr}, ${count} шт. Открыть список товаров`;
+                    html += `<td class="heatmap-cell heatmap-cell-clickable ${range.class}" data-zone="${zoneAttr}" data-range="${rangeAttr}" tabindex="0" role="button" aria-label="${label}" title="${label}">${count}</td>`;
+                } else {
+                    html += '<td class="heatmap-cell heatmap-empty">-</td>';
+                }
             });
             html += '</tr>';
         });
@@ -1548,11 +1774,7 @@
 
         pageData.forEach(item => {
             const avsClass = getUrgencyClass(item['Дней до AVS']);
-            let avsDateStr = '-';
-            if (item['Дата AVS']) {
-                const d = item['Дата AVS'];
-                avsDateStr = (d instanceof Date) ? d.toLocaleDateString('ru-RU') : new Date(d).toLocaleDateString('ru-RU');
-            }
+            const avsDateStr = formatAVSDate(item['Дата AVS']);
             const row = document.createElement('tr');
             if (item['Дней до AVS'] !== null && item['Дней до AVS'] <= 30) row.style.background = '#FFFBEB';
             const description = item['ОПИСАНИЕ'] || '';
