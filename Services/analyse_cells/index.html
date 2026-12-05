@@ -1106,7 +1106,8 @@
     }
 
     function restoreData(records, timestamp, zones = []) {
-        rawData = records;
+        // В старых сохранениях логические колонки могли остаться в виде 0/1.
+        rawData = records.map(normalizeBooleanFields);
         uploadSelectedZones = zones;
         filteredData = [...rawData];
         sessionOnly = false;
@@ -1409,6 +1410,44 @@
         });
     }
 
+    // === Boolean normalization ===
+    // "Сырой" Excel может отдавать логические колонки как true/false, 1/0
+    // или строками "TRUE"/"FALSE". Приводим их к единому виду.
+    const BOOLEAN_TRUE_VALUES = new Set(['TRUE', '1', 'ДА', 'YES', 'Y', 'T', 'ИСТИНА']);
+    const BOOLEAN_FALSE_VALUES = new Set(['FALSE', '0', 'НЕТ', 'NO', 'N', 'F', 'ЛОЖЬ']);
+    const BOOLEAN_FIELDS = ['Пусто', 'Доступно товарное размещение', 'Без размера', 'ПОДБОР из КУЧИ', 'Коррекция доступна'];
+
+    function normalizeBooleanValue(val) {
+        if (val === true) return 'TRUE';
+        if (val === false) return 'FALSE';
+        if (typeof val === 'number') {
+            if (val === 1) return 'TRUE';
+            if (val === 0) return 'FALSE';
+            return String(val);
+        }
+
+        const str = cleanValue(val).toUpperCase();
+        if (!str) return '';
+        if (BOOLEAN_TRUE_VALUES.has(str)) return 'TRUE';
+        if (BOOLEAN_FALSE_VALUES.has(str)) return 'FALSE';
+
+        // Числовые строки: "1", "0", "1.0", "0,0" и т.п.
+        if (/^[+-]?\d+(?:[.,]\d+)?$/.test(str)) {
+            const num = parseFloat(str.replace(',', '.'));
+            if (num === 1) return 'TRUE';
+            if (num === 0) return 'FALSE';
+        }
+        return str;
+    }
+
+    function normalizeBooleanFields(record) {
+        const normalized = { ...record };
+        BOOLEAN_FIELDS.forEach(field => {
+            if (field in normalized) normalized[field] = normalizeBooleanValue(normalized[field]);
+        });
+        return normalized;
+    }
+
     // === Data Parsing ===
     function parseData(jsonData) {
         const data = [];
@@ -1464,12 +1503,12 @@
                 'Код зоны': cleanValue(colMap.zone >= 0 ? row[colMap.zone] : ''),
                 'Логистический поток': cleanValue(colMap.flow >= 0 ? row[colMap.flow] : ''),
                 'Тип Зоны': cleanValue(colMap.zoneType >= 0 ? row[colMap.zoneType] : ''),
-                'Пусто': cleanValue(colMap.empty >= 0 ? row[colMap.empty] : 'FALSE').toUpperCase(),
-                'Доступно товарное размещение': cleanValue(colMap.available >= 0 ? row[colMap.available] : 'FALSE').toUpperCase(),
+                'Пусто': normalizeBooleanValue(colMap.empty >= 0 ? row[colMap.empty] : 'FALSE'),
+                'Доступно товарное размещение': normalizeBooleanValue(colMap.available >= 0 ? row[colMap.available] : 'FALSE'),
                 'Код типа ячейки': cleanValue(colMap.cellType >= 0 ? row[colMap.cellType] : '').toUpperCase(),
-                'Без размера': cleanValue(colMap.noSize >= 0 ? row[colMap.noSize] : 'FALSE').toUpperCase(),
-                'ПОДБОР из КУЧИ': cleanValue(colMap.pickPile >= 0 ? row[colMap.pickPile] : 'FALSE').toUpperCase(),
-                'Коррекция доступна': cleanValue(colMap.correction >= 0 ? row[colMap.correction] : 'TRUE').toUpperCase(),
+                'Без размера': normalizeBooleanValue(colMap.noSize >= 0 ? row[colMap.noSize] : 'FALSE'),
+                'ПОДБОР из КУЧИ': normalizeBooleanValue(colMap.pickPile >= 0 ? row[colMap.pickPile] : 'FALSE'),
+                'Коррекция доступна': normalizeBooleanValue(colMap.correction >= 0 ? row[colMap.correction] : 'TRUE'),
                 'Линия': cleanValue(colMap.line >= 0 ? row[colMap.line] : ''),
                 'Секция': cleanValue(colMap.section >= 0 ? row[colMap.section] : ''),
                 'Этаж': cleanValue(colMap.floor >= 0 ? row[colMap.floor] : ''),
@@ -1681,7 +1720,10 @@
             { id: 'floorFilter',    allLabel: 'Все этажи',   get: i => i['Этаж'],    numeric: true },
             { id: 'cellTypeFilter', allLabel: 'Все типы',    get: i => i['Код типа ячейки'] },
             { id: 'statusFilter',   allLabel: 'Все',         get: i => i['Пусто'],
-              fmt: v => v === 'TRUE' ? 'Пустые' : v === 'FALSE' ? 'Занятые' : v },
+              fmt: v => {
+                  const normalized = normalizeBooleanValue(v);
+                  return normalized === 'TRUE' ? 'Пустые' : normalized === 'FALSE' ? 'Занятые' : v;
+              } },
             { id: 'blockFilter',    allLabel: 'Все',         get: i => i['Блокировать перемещение'] === 'Все' ? 'blocked' : 'active',
               fmt: v => v === 'blocked' ? 'Заблокированные' : 'Активные' }
         ];
